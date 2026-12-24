@@ -2,15 +2,16 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="歐洲手帳" />
   <meta name="theme-color" content="#FAF6EE" />
-  <title>2027 歐洲家庭旅遊手帳（正式連線版）</title>
-  <link rel="manifest" href="manifest.json?v=1225" />
-  <link rel="icon" href="apple-touch-icon.png?v=1226" type="image/png" sizes="180x180" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1226" sizes="180x180" />
+  <title>2027 歐洲家庭旅遊手帳 V3</title>
+  <link rel="manifest" href="manifest.json?v=301" />
+  <link rel="icon" href="apple-touch-icon.png?v=301" type="image/png" sizes="180x180" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=301" sizes="180x180" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg-paper: #FAF6EE;
@@ -41,8 +42,8 @@
       --radius-lg: 22px;
       --radius-md: 16px;
       --radius-pill: 999px;
-      --tap-min: 54px;
-      --font-base: 17.5px;
+      --tap-min: 52px;
+      --font-base: 17px;
     }
 
     * {
@@ -50,38 +51,48 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html, body {
+    html {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-paper);
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
       margin: 0;
       padding: 0;
       font-family: "PingFang TC", "Hiragino Maru Gothic ProN", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: var(--font-base);
-      line-height: 1.58;
+      line-height: 1.56;
       color: var(--ink);
       background-color: var(--bg-paper);
       background-image:
         linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
         linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
       background-size: 22px 22px;
-      min-height: 100dvh;
+      min-height: 100vh;
+      overflow-x: hidden;
     }
 
     .app-shell {
       display: flex;
       flex-direction: column;
-      min-height: 100dvh;
-      max-width: 1280px;
+      min-height: 100vh;
+      max-width: 1320px;
       margin: 0 auto;
+      width: 100%;
     }
 
     .top-header {
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(250, 246, 238, 0.94);
+      background: rgba(250, 246, 238, 0.96);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border-bottom: 2px dashed var(--border-sketch);
-      padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+      padding: 10px 14px;
     }
 
     .header-row {
@@ -96,13 +107,12 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 800;
-      letter-spacing: 0.01em;
     }
 
     .ver-tag {
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 800;
       padding: 2px 8px;
       border-radius: 999px;
@@ -112,7 +122,7 @@
     }
 
     .layout-badge {
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
       padding: 3px 9px;
       border-radius: var(--radius-pill);
@@ -129,13 +139,13 @@
     }
 
     .pill-btn-sm {
-      min-height: 44px;
-      padding: 6px 13px;
+      min-height: 42px;
+      padding: 6px 12px;
       border-radius: var(--radius-pill);
       border: 2px solid var(--border-sketch);
       background: var(--card-bg);
       color: var(--ink);
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -148,10 +158,10 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 700;
       padding: 6px 12px;
-      min-height: 44px;
+      min-height: 42px;
       border-radius: var(--radius-pill);
       background: var(--pastel-sage);
       border: 1.5px solid var(--pastel-sage-border);
@@ -166,32 +176,30 @@
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding: 10px 2px 4px;
+      padding: 10px 2px 2px;
       scrollbar-width: none;
     }
     .top-bookmarks::-webkit-scrollbar { display: none; }
 
     .bookmark-tab {
       flex: 0 0 auto;
-      min-height: 50px;
-      padding: 10px 16px;
+      min-height: 48px;
+      padding: 9px 14px;
       border-radius: 16px;
       border: 2px solid var(--border-sketch);
       background: var(--card-bg);
       color: var(--ink-soft);
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       font-weight: 800;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      transition: transform 0.12s ease, background 0.15s ease;
+      gap: 6px;
       box-shadow: 0 3px 0 rgba(140, 122, 107, 0.12);
     }
     .bookmark-tab.active {
       color: var(--ink);
       border-color: var(--border-dark);
-      transform: translateY(-1px);
       box-shadow: 0 4px 0 rgba(92, 75, 62, 0.2);
     }
     .bookmark-tab[data-tab="today"].active { background: var(--pastel-apricot); }
@@ -206,13 +214,33 @@
 
     .main-stage {
       flex: 1;
-      padding: 14px 14px calc(98px + env(safe-area-inset-bottom, 0px));
+      padding: 14px 14px 96px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    /* 待拍板變更橫幅 */
+    .proposal-banner {
+      background: #FFF9EE;
+      border: 2.5px solid #D99B43;
+      border-radius: 20px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 5px 14px rgba(201, 133, 59, 0.14);
+    }
+    .proposal-item {
+      background: #FFFDF9;
+      border: 2px dashed var(--pastel-apricot-border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
     }
 
     .duo-spread {
       display: flex;
       flex-direction: column;
       gap: 16px;
+      min-width: 0;
     }
     .duo-col {
       display: flex;
@@ -221,13 +249,27 @@
       min-width: 0;
     }
 
+    /* 討論室專用：不論手機或 Duo 一律維持單欄上下直式大版面 */
+    .chat-vertical-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      min-width: 0;
+    }
+
     .paper-card {
       position: relative;
       background: var(--card-bg);
       border: 2px solid var(--border-sketch);
       border-radius: var(--radius-lg);
-      padding: 18px;
+      padding: 16px;
       box-shadow: 0 5px 14px rgba(110, 92, 70, 0.07);
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
     .paper-card.tone-rose { background: #FFF7F6; border-color: var(--pastel-rose-border); }
     .paper-card.tone-apricot { background: #FFFBF2; border-color: var(--pastel-apricot-border); }
@@ -237,12 +279,12 @@
 
     .washi-tape {
       display: inline-block;
-      padding: 4px 14px;
+      padding: 4px 13px;
       border-radius: 8px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 800;
       margin-bottom: 10px;
-      transform: rotate(-0.8deg);
+      transform: rotate(-0.6deg);
     }
     .tape-rose { background: var(--pastel-rose); border: 1.5px dashed var(--pastel-rose-border); }
     .tape-apricot { background: var(--pastel-apricot); border: 1.5px dashed var(--pastel-apricot-border); }
@@ -252,18 +294,19 @@
 
     h2.card-title {
       margin: 0 0 10px;
-      font-size: 1.22rem;
+      font-size: 1.18rem;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .sub-note {
       color: var(--ink-soft);
-      font-size: 0.94rem;
-      margin: 4px 0 12px;
+      font-size: 0.92rem;
+      margin: 4px 0 10px;
     }
 
     .dashed-hr {
@@ -275,25 +318,26 @@
     .big-btn {
       width: 100%;
       min-height: var(--tap-min);
-      padding: 13px 18px;
-      border-radius: 18px;
+      padding: 12px 16px;
+      border-radius: 17px;
       border: 2px solid var(--border-dark);
       background: var(--pastel-apricot);
       color: var(--ink);
-      font-size: 1.04rem;
+      font-size: 1rem;
       font-weight: 800;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 9px;
+      gap: 8px;
       text-decoration: none;
-      box-shadow: 0 4px 0 rgba(92, 75, 62, 0.18);
+      text-align: center;
+      box-shadow: 0 3px 0 rgba(92, 75, 62, 0.18);
       transition: transform 0.1s ease;
     }
     .big-btn:active {
       transform: translateY(2px);
-      box-shadow: 0 2px 0 rgba(92, 75, 62, 0.18);
+      box-shadow: 0 1px 0 rgba(92, 75, 62, 0.18);
     }
     .big-btn.btn-sage { background: var(--pastel-sage); border-color: #6B906E; }
     .big-btn.btn-rose { background: var(--pastel-rose); border-color: #C2746E; }
@@ -309,19 +353,19 @@
 
     .day-scroller {
       display: flex;
-      gap: 9px;
+      gap: 8px;
       overflow-x: auto;
-      padding: 4px 2px 12px;
+      padding: 2px 2px 12px;
       scrollbar-width: none;
     }
     .day-scroller::-webkit-scrollbar { display: none; }
 
     .day-pill {
       flex: 0 0 auto;
-      min-height: 56px;
-      min-width: 106px;
-      padding: 8px 14px;
-      border-radius: 18px;
+      min-height: 54px;
+      min-width: 104px;
+      padding: 8px 12px;
+      border-radius: 16px;
       border: 2px solid var(--border-sketch);
       background: var(--card-bg);
       color: var(--ink);
@@ -333,20 +377,98 @@
       font-weight: 800;
       box-shadow: 0 3px 0 rgba(140, 122, 107, 0.12);
     }
-    .day-pill span.d-num { font-size: 1rem; }
-    .day-pill span.d-sub { font-size: 0.82rem; color: var(--ink-soft); font-weight: 700; }
+    .day-pill span.d-num { font-size: 0.96rem; }
+    .day-pill span.d-sub { font-size: 0.8rem; color: var(--ink-soft); font-weight: 700; }
     .day-pill.active {
       background: var(--pastel-sage);
       border-color: var(--border-dark);
       box-shadow: 0 4px 0 rgba(92, 75, 62, 0.22);
     }
 
+    /* 動態景點地圖卡片 */
+    .map-toggle-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .map-mode-btn {
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      border: 2px solid var(--border-sketch);
+      background: var(--card-bg);
+      color: var(--ink-soft);
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .map-mode-btn.active {
+      background: var(--pastel-apricot);
+      border-color: var(--border-dark);
+      color: var(--ink);
+    }
+    .sketch-map-wrap {
+      width: 100%;
+      border-radius: 18px;
+      border: 2px solid var(--border-sketch);
+      background-color: #FCF7EB;
+      background-image:
+        linear-gradient(to right, rgba(182, 162, 138, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(182, 162, 138, 0.25) 1px, transparent 1px);
+      background-size: 20px 20px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .leaflet-map-box {
+      width: 100%;
+      height: 360px;
+      border-radius: 18px;
+      border: 2px solid var(--border-sketch);
+      overflow: hidden;
+      margin-bottom: 10px;
+      z-index: 1;
+    }
+    .map-legend-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .map-legend-chip {
+      font-size: 0.84rem;
+      font-weight: 700;
+      background: #FFFDF8;
+      border: 1.5px solid var(--border-sketch);
+      border-radius: 999px;
+      padding: 4px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .stop-num-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-coral);
+      color: #FFF;
+      font-size: 0.82rem;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
     .timeline-item {
       background: var(--card-bg);
       border: 2px solid var(--border-sketch);
       border-radius: 18px;
-      padding: 15px;
+      padding: 14px;
       margin-bottom: 12px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
     .timeline-item.important {
       background: #FFF9F5;
@@ -363,16 +485,16 @@
     .tl-badges {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       flex-wrap: wrap;
     }
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 4px 11px;
+      padding: 4px 10px;
       border-radius: var(--radius-pill);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 800;
     }
     .badge-time { background: var(--pastel-apricot); }
@@ -382,49 +504,49 @@
     .badge-wait { background: var(--pastel-apricot); color: #7C4D12; }
 
     .tl-title {
-      font-size: 1.12rem;
+      font-size: 1.08rem;
       font-weight: 800;
       margin: 6px 0;
     }
     .tl-detail {
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       color: var(--ink-soft);
       margin-bottom: 12px;
       white-space: pre-line;
     }
     .tl-actions {
       display: flex;
-      gap: 9px;
+      gap: 8px;
       flex-wrap: wrap;
     }
     .tl-actions .big-btn {
-      flex: 1 1 150px;
-      min-height: 48px;
-      padding: 10px 14px;
-      font-size: 0.96rem;
+      flex: 1 1 130px;
+      min-height: 46px;
+      padding: 9px 12px;
+      font-size: 0.94rem;
     }
 
-    .form-group { margin-bottom: 13px; }
+    .form-group { margin-bottom: 12px; }
     .form-label {
       display: block;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       font-weight: 800;
       margin-bottom: 6px;
     }
     .big-input, .big-select, .big-textarea {
       width: 100%;
-      min-height: 54px;
-      padding: 12px 15px;
-      border-radius: 16px;
+      min-height: 52px;
+      padding: 11px 14px;
+      border-radius: 15px;
       border: 2px solid var(--border-sketch);
       background: #FFFFFF;
       color: var(--ink);
-      font-size: 18px;
+      font-size: 17px;
       font-family: inherit;
       font-weight: 600;
     }
     .big-textarea {
-      min-height: 92px;
+      min-height: 82px;
       resize: vertical;
     }
     .big-input:focus, .big-select:focus, .big-textarea:focus {
@@ -436,10 +558,10 @@
     .check-row {
       display: flex;
       align-items: flex-start;
-      gap: 13px;
-      padding: 14px 15px;
-      min-height: 58px;
-      border-radius: 18px;
+      gap: 12px;
+      padding: 13px 14px;
+      min-height: 56px;
+      border-radius: 17px;
       border: 2px solid var(--border-sketch);
       background: var(--card-bg);
       margin-bottom: 10px;
@@ -454,36 +576,46 @@
       color: var(--ink-soft);
     }
     .check-box {
-      flex: 0 0 30px;
-      width: 30px;
-      height: 30px;
-      border-radius: 10px;
+      flex: 0 0 28px;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
       border: 2.5px solid var(--border-dark);
       background: #FFF;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       font-weight: 900;
       margin-top: 2px;
     }
     .check-row.done .check-box { background: var(--pastel-sage); }
 
+    /* 討論室泡泡：徹底根除文字爆框 */
     .chat-stream {
       display: flex;
       flex-direction: column;
       gap: 12px;
-      max-height: 56vh;
+      min-height: 44vh;
+      max-height: 60vh;
       overflow-y: auto;
-      padding: 4px 2px;
+      overflow-x: hidden;
+      padding: 6px 4px;
+      width: 100%;
+      min-width: 0;
     }
     .chat-bubble {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
       padding: 14px 16px;
-      border-radius: 20px;
+      border-radius: 18px;
       border: 2px solid var(--border-sketch);
       background: var(--card-bg);
       font-size: 1rem;
-      white-space: pre-line;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
     .chat-bubble.meow {
       background: var(--pastel-lavender);
@@ -493,6 +625,10 @@
       background: var(--pastel-apricot);
       border-color: var(--pastel-apricot-border);
     }
+    .chat-bubble.sys {
+      background: var(--pastel-sage);
+      border-color: var(--pastel-sage-border);
+    }
     .chat-meta {
       font-size: 0.84rem;
       font-weight: 800;
@@ -500,11 +636,12 @@
       margin-bottom: 5px;
       display: flex;
       justify-content: space-between;
+      gap: 8px;
     }
 
     .progress-track {
       width: 100%;
-      height: 18px;
+      height: 16px;
       background: #EFE7DA;
       border-radius: var(--radius-pill);
       overflow: hidden;
@@ -524,18 +661,18 @@
       right: 0;
       bottom: 0;
       z-index: 45;
-      background: rgba(250, 246, 238, 0.96);
+      background: rgba(250, 246, 238, 0.97);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-top: 2px dashed var(--border-sketch);
-      padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+      padding: 8px 10px 10px;
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 6px;
     }
     .dock-btn {
-      min-height: 58px;
-      border-radius: 16px;
+      min-height: 54px;
+      border-radius: 15px;
       border: 2px solid transparent;
       background: transparent;
       color: var(--ink-soft);
@@ -544,12 +681,12 @@
       align-items: center;
       justify-content: center;
       gap: 2px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 800;
       cursor: pointer;
       padding: 4px 2px;
     }
-    .dock-btn span.ico { font-size: 1.35rem; line-height: 1.1; }
+    .dock-btn span.ico { font-size: 1.3rem; line-height: 1.1; }
     .dock-btn.active {
       background: var(--pastel-apricot);
       border-color: var(--border-dark);
@@ -559,8 +696,8 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 80;
-      background: rgba(61, 51, 44, 0.45);
+      z-index: 90;
+      background: rgba(61, 51, 44, 0.48);
       display: none;
       align-items: center;
       justify-content: center;
@@ -570,13 +707,13 @@
     .modal-box {
       width: 100%;
       max-width: 520px;
-      max-height: 90dvh;
+      max-height: 88vh;
       overflow-y: auto;
       background: var(--bg-paper);
       border: 3px solid var(--border-dark);
       border-radius: 24px;
       padding: 20px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
     }
 
     .role-picker {
@@ -586,11 +723,11 @@
       margin-bottom: 14px;
     }
     .role-btn {
-      min-height: 54px;
-      border-radius: 16px;
+      min-height: 52px;
+      border-radius: 15px;
       border: 2px solid var(--border-sketch);
       background: var(--card-bg);
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 800;
       cursor: pointer;
     }
@@ -602,9 +739,8 @@
     .hidden { display: none !important; }
 
     @media (min-width: 416px) and (max-width: 599px) {
-      :root { --font-base: 18px; }
-      .main-stage { padding-left: 18px; padding-right: 18px; }
-      .paper-card { padding: 20px; }
+      :root { --font-base: 17.5px; }
+      .main-stage { padding-left: 16px; padding-right: 16px; }
     }
 
     @media (orientation: landscape) and (max-height: 479px) {
@@ -613,55 +749,57 @@
     }
 
     @media (min-width: 600px) {
-      :root { --font-base: 18px; }
+      :root { --font-base: 17.5px; }
       .bottom-dock { display: none; }
-      .main-stage {
-        padding: 20px 22px calc(32px + env(safe-area-inset-bottom, 0px));
-      }
+      .main-stage { padding: 18px 20px 32px; }
       .top-bookmarks {
         display: grid;
         grid-template-columns: repeat(7, 1fr);
-        gap: 8px;
+        gap: 7px;
         overflow-x: visible;
       }
       .bookmark-tab {
         justify-content: center;
-        padding: 10px 6px;
-        font-size: 0.94rem;
+        padding: 9px 4px;
+        font-size: 0.9rem;
       }
       .duo-spread {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        column-gap: 24px;
-        row-gap: 18px;
+        column-gap: 20px;
+        row-gap: 16px;
         align-items: start;
       }
-      .chat-stream { max-height: 64vh; }
+      .chat-stream {
+        min-height: 54vh;
+        max-height: 62vh;
+      }
     }
 
     @media (min-width: 760px) and (orientation: landscape) and (min-height: 480px), (min-width: 880px) {
-      :root { --font-base: 18.5px; }
+      :root { --font-base: 18px; }
       .app-shell {
         flex-direction: row;
-        align-items: stretch;
+        align-items: flex-start;
       }
       .top-header { display: none; }
       .side-nav {
         display: flex;
         flex-direction: column;
-        width: 236px;
-        flex: 0 0 236px;
+        width: 224px;
+        flex: 0 0 224px;
         position: sticky;
         top: 0;
-        height: 100dvh;
+        align-self: flex-start;
+        max-height: 100vh;
         overflow-y: auto;
-        background: rgba(250, 246, 238, 0.95);
+        background: rgba(250, 246, 238, 0.96);
         border-right: 2px dashed var(--border-sketch);
-        padding: calc(16px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px));
-        gap: 10px;
+        padding: 14px 12px 20px;
+        gap: 9px;
       }
       .side-brand {
-        font-size: 1.14rem;
+        font-size: 1.08rem;
         font-weight: 900;
         padding-bottom: 8px;
         border-bottom: 2px dashed var(--border-sketch);
@@ -669,19 +807,19 @@
       .side-bookmarks {
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        margin-top: 4px;
+        gap: 7px;
+        margin-top: 2px;
       }
       .side-bookmarks .bookmark-tab {
         width: 100%;
         justify-content: flex-start;
-        min-height: 52px;
-        font-size: 1rem;
-        padding: 10px 14px;
+        min-height: 48px;
+        font-size: 0.96rem;
+        padding: 9px 12px;
       }
       .main-stage {
         flex: 1;
-        padding: calc(20px + env(safe-area-inset-top, 0px)) 24px calc(28px + env(safe-area-inset-bottom, 0px));
+        padding: 16px 20px 28px;
         min-width: 0;
       }
     }
@@ -689,30 +827,32 @@
 </head>
 <body>
   <div class="app-shell">
+    <!-- 左側直立書籤欄 (Duo 橫向展開自動出現) -->
     <aside class="side-nav">
       <div class="side-brand">
-        📒 歐洲旅遊手帳 <span class="ver-tag">正式版 12/24</span>
-        <div style="margin-top:6px;"><span class="layout-badge" id="layoutBadgeSide">💻 Duo 橫向雙頁</span></div>
+        📒 歐洲旅遊手帳 <span class="ver-tag">V3</span>
+        <div style="margin-top:5px;"><span class="layout-badge" id="layoutBadgeSide">💻 Duo 橫向雙頁</span></div>
       </div>
       <button class="pill-btn-sm" onclick="openSettingsModal()" style="width:100%;justify-content:space-between;">
         <span id="roleLabelSide">👨 Mo爸</span>
         <span>⚙️ 連線設定</span>
       </button>
       <div class="sync-pill offline" id="syncPillSide" onclick="manualSync()" style="width:100%;justify-content:center;">
-        🔑 點此連線雲端後台
+        🔑 請輸入密碼同步
       </div>
       <div class="side-bookmarks" id="sideBookmarks"></div>
     </aside>
 
+    <!-- 頂部狀態列與橫向書籤 -->
     <header class="top-header">
       <div class="header-row">
         <div class="brand-title">
           <span>📒 2027 歐洲手帳</span>
-          <span class="ver-tag">正式版 12/24</span>
+          <span class="ver-tag">V3</span>
           <span class="layout-badge" id="layoutBadgeTop">📱 Pro 直向</span>
         </div>
         <div class="header-controls">
-          <div class="sync-pill offline" id="syncPillTop" onclick="manualSync()">🔑 點此連線後台</div>
+          <div class="sync-pill offline" id="syncPillTop" onclick="manualSync()">🔑 請輸入密碼同步</div>
           <button class="pill-btn-sm" onclick="openSettingsModal()">
             <span id="roleLabelTop">👨 Mo爸</span> ⚙️
           </button>
@@ -721,7 +861,12 @@
       <nav class="top-bookmarks" id="topBookmarks"></nav>
     </header>
 
+    <!-- 主內容舞台 -->
     <main class="main-stage">
+      <!-- 全域待拍板變更確認橫幅（LINE 喵特助／Gemini 母檔新變更時自動出現） -->
+      <div id="globalProposalsContainer" class="hidden"></div>
+
+      <!-- 1. 今日戰情＆主動提醒 -->
       <section id="tab-today" class="tab-panel">
         <div class="duo-spread">
           <div class="duo-col">
@@ -736,7 +881,7 @@
               </p>
               <div class="btn-grid-2">
                 <button class="big-btn btn-lavender" onclick="switchTab('chat')">💬 進入三人討論室</button>
-                <button class="big-btn btn-sage" onclick="switchTab('itinerary')">🗺️ 今日行程導航</button>
+                <button class="big-btn btn-sage" onclick="switchTab('itinerary')">🗺️ 今日行程＆地圖</button>
               </div>
             </div>
 
@@ -752,9 +897,10 @@
               <span class="washi-tape tape-sage">🚗 歐洲實戰快捷跳板</span>
               <h2 class="card-title">一鍵開啟常用工具</h2>
               <div style="display:flex;flex-direction:column;gap:10px;">
-                <button class="big-btn btn-sage" onclick="jumpToZtlDay()">🅿️ 義大利 5 大 ZTL 外停車場一鍵導航</button>
+                <button class="big-btn btn-sage" onclick="jumpToZtlDay()">🅿️ 1/24–1/27 義大利自駕 ZTL 停車場</button>
                 <button class="big-btn btn-sky" onclick="switchTab('bookings')">✈️ 航班合併計重規則 ＆ 離線憑證箱</button>
                 <button class="big-btn btn-apricot" onclick="switchTab('expenses')">💶 新增餐費／車資 ＆ €70.01 退稅標記</button>
+                <button class="big-btn btn-lavender" onclick="triggerCheckExternal()">🔄 立即巡檢 LINE 喵特助／母檔新變更</button>
                 <button class="big-btn btn-rose" onclick="switchTab('emergency')">🆘 緊急救難 ＆ 6 家信用卡海外專線</button>
               </div>
             </div>
@@ -768,9 +914,11 @@
         </div>
       </section>
 
+      <!-- 2. 每日行程＆動態景點地圖 -->
       <section id="tab-itinerary" class="tab-panel hidden">
         <div class="day-scroller" id="dayScroller"></div>
         <div class="duo-spread">
+          <!-- 左頁：當日行程清單 -->
           <div class="duo-col">
             <div class="paper-card">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
@@ -781,38 +929,38 @@
             </div>
           </div>
 
+          <!-- 右頁：動態景點方位地圖 ＋ 僅限自駕日 (D7-D10) 出現的專屬 ZTL 停車場 -->
           <div class="duo-col">
-            <div class="paper-card tone-sage">
-              <span class="washi-tape tape-sage">🚗 1/24–1/27 義大利自駕防破窗＆ZTL 導航</span>
-              <h2 class="card-title">5 大禁行區外精準停車場</h2>
-              <p class="sub-note">
-                鐵則：3 咖 29 吋大箱平放並<strong>全程拉上後車廂遮物罩</strong>，座位零背包零外套！1/25 空車去比薩。點下方大按鈕直接開 Google Maps 導航：
-              </p>
-              <div style="display:flex;flex-direction:column;gap:10px;">
-                <a class="big-btn btn-sage" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Piazzale+Battaglini+Bagnoregio">
-                  🅿️ ① 天空之城｜Piazzale Battaglini
-                </a>
-                <a class="big-btn btn-sage" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Parcheggio+Il+Campo+Siena">
-                  🅿️ ② 西恩納｜Parcheggio Il Campo
-                </a>
-                <a class="big-btn btn-sage" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=AC+Hotel+Firenze">
-                  🅿️ ③ 佛羅倫斯 ZTL 外｜AC Hotel 車庫
-                </a>
-                <a class="big-btn btn-sage" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Parcheggio+PisaMo+Via+Cammeo+51+Pisa">
-                  🅿️ ④ 比薩斜塔｜Via Cammeo 51 圍欄車場
-                </a>
-                <a class="big-btn btn-sage" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Museo+Ferrari+Maranello">
-                  🏎️ ⑤ 法拉利博物館｜Maranello 遊客車場
-                </a>
-                <a class="big-btn btn-sage" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Museo+Automobili+Lamborghini+Via+Modena+12+Sant%27Agata+Bolognese">
-                  🐂 ⑤ 藍寶堅尼原廠館（雙肩包鎖置物櫃）
-                </a>
+            <div class="paper-card tone-apricot">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                <span class="washi-tape tape-apricot" style="margin-bottom:0;">🗺️ 當日景點相對位置地圖</span>
+                <button class="pill-btn-sm" style="min-height:36px;padding:4px 10px;" onclick="triggerCheckExternal()">🔄 巡檢新定案</button>
               </div>
+              <div class="map-toggle-bar">
+                <button class="map-mode-btn active" id="btnMapSketch" onclick="setMapMode('sketch')">🎨 方格手繪方位圖</button>
+                <button class="map-mode-btn" id="btnMapReal" onclick="setMapMode('real')">🗺️ 實景街道地圖</button>
+              </div>
+
+              <!-- 預設：暖色方格手繪方位圖 (SVG 即時運算，離線也可重繪) -->
+              <div id="sketchMapContainer" class="sketch-map-wrap"></div>
+
+              <!-- 選切：實景街道互動地圖 (Leaflet + OSM) -->
+              <div id="realMapContainer" class="leaflet-map-box hidden"></div>
+
+              <div id="mapLegendList" class="map-legend-list"></div>
+
+              <a id="fullDayRouteBtn" class="big-btn btn-sage" target="_blank" rel="noopener" href="#">
+                🚀 在 Google Maps 開啟今日全天多站路線
+              </a>
             </div>
+
+            <!-- 僅在 1/24(D7)、1/25(D8)、1/26(D9)、1/27(D10) 動態顯示當日對應 ZTL 停車場 -->
+            <div id="dayZtlCard" class="paper-card tone-sage hidden"></div>
           </div>
         </div>
       </section>
 
+      <!-- 3. 機酒車＆離線憑證庫 -->
       <section id="tab-bookings" class="tab-panel hidden">
         <div class="duo-spread">
           <div class="duo-col">
@@ -826,7 +974,7 @@
               <span class="washi-tape tape-apricot">📥 離線憑證保險箱（飛機上／山區免網路）</span>
               <h2 class="card-title">本機離線 PDF／截圖快取</h2>
               <p class="sub-note">
-                出發前把登機證、競技場門票 PDF 或訂房確認單選進來，檔案會直接存入這支 iPhone 本機資料庫，開飛航模式也能秒開！
+                出發前把登機證、競技場門票 PDF 或訂房確認單選進來，直接存入本機資料庫，開飛航模式也能秒開！
               </p>
               <label class="big-btn btn-apricot" style="cursor:pointer;">
                 ➕ 選擇門票 PDF 或確認單圖片存入本機
@@ -847,53 +995,45 @@
         </div>
       </section>
 
+      <!-- 4. 討論室（Duo 與手機統一採單欄上下直式大版面） -->
       <section id="tab-chat" class="tab-panel hidden">
-        <div class="duo-spread">
-          <div class="duo-col">
-            <div class="paper-card tone-lavender">
-              <span class="washi-tape tape-lavender">💬 三人共用 AI 空間（俐落零廢話版）</span>
-              <h2 class="card-title">
-                <span>AI 特助討論室</span>
-                <button class="pill-btn-sm" onclick="manualSync()">🔄 更新對話</button>
-              </h2>
-              <div class="chat-stream" id="chatStream"></div>
-            </div>
+        <div class="chat-vertical-layout">
+          <div class="paper-card tone-lavender">
+            <h2 class="card-title" style="margin-bottom:8px;">
+              <span>💬 三人共用 AI 討論室（俐落版）</span>
+              <div style="display:flex;gap:6px;">
+                <button class="pill-btn-sm" onclick="triggerCheckExternal()">🔄 巡檢 LINE/母檔</button>
+                <button class="pill-btn-sm" onclick="manualSync()">↻ 更新對話</button>
+              </div>
+            </h2>
+            <div class="chat-stream" id="chatStream"></div>
           </div>
 
-          <div class="duo-col">
-            <div class="paper-card">
-              <span class="washi-tape tape-apricot">⚡ 開車找廁所 ＆ 拍照秒翻快捷鍵</span>
-              <h2 class="card-title">發問或傳圖給 AI 特助</h2>
-              <p class="sub-note">目前發話身分：<strong id="chatSenderBadge">Mo爸</strong>（一人問完回答結束，下一位接著問）</p>
-
-              <div class="btn-grid-2" style="margin-bottom:12px;">
-                <button class="big-btn btn-sage" onclick="attachGpsAndFindToilet()">📍 找附近廁所</button>
-                <label class="big-btn btn-sky" style="cursor:pointer;">
-                  📷 拍照／選圖翻譯
-                  <input type="file" accept="image/*" class="hidden" onchange="handleChatImageSelect(event)" />
-                </label>
-              </div>
-
-              <div id="chatAttachmentPreview" class="sub-note hidden" style="background:#F4EFE6;padding:10px 12px;border-radius:12px;font-weight:700;"></div>
-
-              <div class="form-group">
-                <textarea id="chatInput" class="big-textarea" placeholder="輸入問題，例如：幫我翻這張菜單、附近哪裡有加油站、把佛羅倫斯飯店改成已確認..."></textarea>
-              </div>
-              <button class="big-btn btn-lavender" id="sendChatBtn" onclick="sendChatMessage()">🚀 送出訊息</button>
+          <div class="paper-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <strong>⚡ 快速發問與輸入區</strong>
+              <span style="font-size:0.88rem;color:var(--ink-soft);">發話身分：<strong id="chatSenderBadge">Mo爸</strong></span>
             </div>
 
-            <div class="paper-card tone-sage" id="demoProposalCard">
-              <span class="washi-tape tape-sage">📋 變更確認卡（互動體驗示範）</span>
-              <h2 class="card-title">飯店定案一鍵拍板</h2>
-              <p class="sub-note" id="demoProposalDesc">
-                模擬情境：在討論區上傳「佛羅倫斯 AC Hotel Firenze」訂房確認單，AI 擷取完畢後跳出此確認卡，任一人按確認即寫入手冊！
-              </p>
-              <button class="big-btn btn-sage" id="demoApproveBtn" onclick="applyDemoProposal()">✅ 確認拍板：將佛羅倫斯 AC Hotel 改為已確認</button>
+            <div class="btn-grid-2" style="margin-bottom:10px;">
+              <button class="big-btn btn-sage" onclick="attachGpsAndFindToilet()">📍 找附近廁所導航</button>
+              <label class="big-btn btn-sky" style="cursor:pointer;">
+                📷 拍照／選圖翻譯
+                <input type="file" accept="image/*" class="hidden" onchange="handleChatImageSelect(event)" />
+              </label>
             </div>
+
+            <div id="chatAttachmentPreview" class="sub-note hidden" style="background:#F4EFE6;padding:10px 12px;border-radius:12px;font-weight:700;"></div>
+
+            <div class="form-group" style="margin-bottom:10px;">
+              <textarea id="chatInput" class="big-textarea" placeholder="輸入問題，例如：幫我翻這張菜單、Day 4 12:30 新增餐廳 Trattoria Luzzi、刪掉 Day 2 塞切尼溫泉..."></textarea>
+            </div>
+            <button class="big-btn btn-lavender" id="sendChatBtn" onclick="sendChatMessage()">🚀 送出訊息</button>
           </div>
         </div>
       </section>
 
+      <!-- 5. 記帳＆退稅追蹤 -->
       <section id="tab-expenses" class="tab-panel hidden">
         <div class="duo-spread">
           <div class="duo-col">
@@ -946,7 +1086,7 @@
                 <div class="check-box" id="expTaxFreeBox"></div>
                 <div>
                   <div style="font-weight:800;">🧾 單筆滿 €70.01 已開退稅單</div>
-                  <div style="font-size:0.88rem;color:var(--ink-soft);">勾選後會列入退稅追蹤，提醒 1/31 集中裝入退稅大箱</div>
+                  <div style="font-size:0.86rem;color:var(--ink-soft);">勾選後列入退稅追蹤，提醒 1/31 集中裝入退稅大箱</div>
                 </div>
               </div>
               <button class="big-btn" onclick="addExpense()">➕ 儲存這筆花費</button>
@@ -969,6 +1109,7 @@
         </div>
       </section>
 
+      <!-- 6. 行前＆行李清單 -->
       <section id="tab-checklist" class="tab-panel hidden">
         <div class="paper-card tone-sage" style="margin-bottom:16px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -1002,13 +1143,14 @@
         </div>
       </section>
 
+      <!-- 7. 緊急救難專頁 -->
       <section id="tab-emergency" class="tab-panel hidden">
         <div class="duo-spread">
           <div class="duo-col">
             <div class="paper-card tone-rose">
               <span class="washi-tape tape-rose">🚨 當地緊急報案 ＆ 駐外館處急難救助</span>
               <h2 class="card-title">一鍵直撥救援專線</h2>
-              <a class="big-btn btn-rose" href="tel:112" style="font-size:1.18rem;min-height:62px;margin-bottom:14px;">
+              <a class="big-btn btn-rose" href="tel:112" style="font-size:1.15rem;min-height:58px;margin-bottom:14px;">
                 🚨 歐盟通用緊急報案／救護車：112
               </a>
               <div id="emergencyOfficialList"></div>
@@ -1026,7 +1168,7 @@
               <span class="washi-tape tape-sky">💳 指定 6 家信用卡銀行 24h 海外掛失／客服</span>
               <h2 class="card-title">點號碼一鍵直撥（可點 ✏️ 改卡背專線）</h2>
               <p class="sub-note">
-                💡 小撇步：在歐洲撥打台灣 +886 客服前，先開啟 iPhone 台灣門號的<strong>「Wi-Fi 通話」</strong>並連上飯店 Wi-Fi，即以台灣市話計費免漫遊通話費！出發前建議核對頂級卡背面專屬號碼。
+                💡 小撇步：在歐洲撥打台灣 +886 客服前，先開啟 iPhone 台灣門號的<strong>「Wi-Fi 通話」</strong>並連上飯店 Wi-Fi，即以台灣市話計費免漫遊通話費！
               </p>
               <div id="emergencyBankList"></div>
             </div>
@@ -1035,12 +1177,13 @@
       </section>
     </main>
 
+    <!-- 底部大按鈕導覽列（直向手機顯示） -->
     <nav class="bottom-dock" id="bottomDock">
       <button class="dock-btn active" data-tab="today" onclick="switchTab('today')">
         <span class="ico">🏠</span><span>今日</span>
       </button>
       <button class="dock-btn" data-tab="itinerary" onclick="switchTab('itinerary')">
-        <span class="ico">🗓️</span><span>行程導航</span>
+        <span class="ico">🗓️</span><span>行程地圖</span>
       </button>
       <button class="dock-btn" data-tab="chat" onclick="switchTab('chat')">
         <span class="ico">💬</span><span>討論室</span>
@@ -1054,10 +1197,11 @@
     </nav>
   </div>
 
+  <!-- 身分切換與雲端後台綁定 Modal（已內建綁好 GAS 網址，密碼欄空白並顯示提示詞：公司統編） -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal-box">
       <h2 class="card-title">🔐 家人身分 ＆ 雲端後台綁定</h2>
-      <p class="sub-note">貼上剛剛部署的 Apps Script 網址（/exec 結尾）與家庭密碼（預設 20270117），綁定一次永久記住！</p>
+      <p class="sub-note">系統已自動綁定好您家的 Google 試算表後台網址！家人只需選自己的身分並輸入通關密碼一次即可永久記住。</p>
 
       <label class="form-label">1. 這支手機是誰拿的？</label>
       <div class="role-picker">
@@ -1067,30 +1211,33 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">2. Google 試算表後台網址 (GAS Web App URL)</label>
-        <input type="url" id="gasUrlInput" class="big-input" placeholder="https://script.google.com/macros/s/.../exec" />
+        <label class="form-label">2. 密碼提示詞：公司統編</label>
+        <input type="password" id="passcodeInput" class="big-input" placeholder="請輸入密碼（提示詞：公司統編）" autocomplete="off" />
       </div>
 
-      <div class="form-group">
-        <label class="form-label">3. 家庭專屬通關密碼（預設 20270117）</label>
-        <input type="password" id="passcodeInput" class="big-input" placeholder="20270117" />
-      </div>
+      <details style="margin-bottom:14px;background:#F6F0E4;padding:10px 12px;border-radius:14px;border:1.5px dashed var(--border-sketch);">
+        <summary style="font-weight:800;cursor:pointer;font-size:0.9rem;">⚙️ 進階：檢視或更換 Google 試算表後台網址（已預設綁好）</summary>
+        <div class="form-group" style="margin-top:10px;margin-bottom:4px;">
+          <input type="url" id="gasUrlInput" class="big-input" style="font-size:14px;" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+      </details>
 
-      <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;">
+      <div style="display:flex;flex-direction:column;gap:10px;">
         <button class="big-btn btn-sage" onclick="saveSettingsAndSync()">✅ 儲存並立即連線同步母檔</button>
-        <button class="big-btn btn-white" onclick="closeSettingsModal()">稍後再貼，先看手冊畫面</button>
+        <button class="big-btn btn-white" onclick="closeSettingsModal()">稍後再說，先看手冊畫面</button>
       </div>
     </div>
   </div>
 
+  <!-- 新增／編輯／刪除行程 Modal -->
   <div class="modal-backdrop" id="itineraryModal">
     <div class="modal-box">
       <h2 class="card-title" id="itModalHeading">✏️ 編輯／新增行程</h2>
       <input type="hidden" id="itIdInput" />
       <div class="btn-grid-2">
         <div class="form-group">
-          <label class="form-label">時間</label>
-          <input type="text" id="itTimeInput" class="big-input" placeholder="09:30" />
+          <label class="form-label">時間（例如 12:30）</label>
+          <input type="text" id="itTimeInput" class="big-input" placeholder="12:30" />
         </div>
         <div class="form-group">
           <label class="form-label">交通方式</label>
@@ -1106,7 +1253,7 @@
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">行程標題</label>
+        <label class="form-label">行程標題（景點或餐廳名稱）</label>
         <input type="text" id="itTitleInput" class="big-input" placeholder="輸入景點或餐廳名稱" />
       </div>
       <div class="form-group">
@@ -1114,23 +1261,25 @@
         <textarea id="itDetailInput" class="big-textarea" placeholder="停留時間、門票或注意事項..."></textarea>
       </div>
       <div class="form-group">
-        <label class="form-label">Google Maps 導航地點關鍵字</label>
-        <input type="text" id="itMapInput" class="big-input" placeholder="例：AC Hotel Firenze" />
+        <label class="form-label">Google Maps 導航地點關鍵字（存檔自動抓座標重畫地圖）</label>
+        <input type="text" id="itMapInput" class="big-input" placeholder="例：Trattoria Luzzi Rome" />
       </div>
       <div class="check-row" id="itImportantRow" onclick="toggleItImportant()">
         <div class="check-box" id="itImportantBox"></div>
         <div>
           <div style="font-weight:800;">🔔 設為重要提醒（同步 Google 行事曆聲音通知）</div>
-          <div style="font-size:0.86rem;color:var(--ink-soft);">僅重要時限才勾選，避免每個行程都跳鬧鐘</div>
+          <div style="font-size:0.84rem;color:var(--ink-soft);">僅重要時限才勾選，避免每個行程都跳鬧鐘</div>
         </div>
       </div>
       <div class="btn-grid-2" style="margin-top:12px;">
-        <button class="big-btn btn-sage" onclick="saveItineraryModal()">💾 儲存行程</button>
+        <button class="big-btn btn-sage" onclick="saveItineraryModal()">💾 儲存並更新地圖</button>
         <button class="big-btn btn-white" onclick="closeItineraryModal()">取消</button>
       </div>
+      <button id="itDeleteBtn" class="big-btn btn-rose hidden" style="margin-top:10px;" onclick="deleteItineraryFromModal()">🗑️ 刪除此站點（同步移出行事曆並重繪地圖）</button>
     </div>
   </div>
 
+  <!-- 編輯機酒車／緊急電話 Modal -->
   <div class="modal-backdrop" id="quickEditModal">
     <div class="modal-box">
       <h2 class="card-title" id="qeHeading">✏️ 更新資料</h2>
@@ -1162,10 +1311,11 @@
     </div>
   </div>
 
+  <!-- 離線憑證檢視器 Modal -->
   <div class="modal-backdrop" id="voucherViewerModal">
     <div class="modal-box" style="max-width:760px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-        <h2 class="card-title" id="vvTitle" style="margin:0;font-size:1.08rem;">📄 離線憑證檢視</h2>
+        <h2 class="card-title" id="vvTitle" style="margin:0;font-size:1.06rem;">📄 離線憑證檢視</h2>
         <button class="pill-btn-sm" onclick="closeVoucherViewer()">✕ 關閉</button>
       </div>
       <div id="vvBody" style="background:#FFF;border:2px solid var(--border-sketch);border-radius:16px;padding:8px;min-height:280px;display:flex;align-items:center;justify-content:center;overflow:auto;"></div>
@@ -1176,7 +1326,11 @@
     </div>
   </div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
+    // 預設已綁定 Mo爸的正式 Apps Script 後台網址（仍可在設定頁隨時更換）
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxQqp0YhXtz5NmXu2QXQsVVT17VDKWQS2PZ8oxhAqYsx7UhJ-LlNGwn_fsGcfKC02Acsw/exec';
+
     const TABS = [
       { id: 'today', icon: '🏠', label: '今日提醒' },
       { id: 'itinerary', icon: '🗓️', label: '每日行程' },
@@ -1207,102 +1361,93 @@
       { idx: 16, date: '2/2–2/3', city: '退稅返台' }
     ];
 
+    // 僅限自駕 4 天 (D7~D10) 對應顯示的當日 ZTL 外停車場
+    const DAY_ZTL_PARKING = {
+      7: {
+        title: '🚗 1/24 今日專屬 ZTL 外停車場（3 站）',
+        note: '鐵則：3 咖 29 吋大箱平放並全程拉緊硬式遮物罩，車廂座位零背包零外套！',
+        spots: [
+          { label: '🅿️ ① 天空之城｜Piazzale Battaglini（轉接駁車）', q: 'Piazzale Battaglini Bagnoregio' },
+          { label: '🅿️ ② 西恩納｜Parcheggio Il Campo（走 8 分進城）', q: 'Parcheggio Il Campo Siena' },
+          { label: '🅿️ ③ 佛羅倫斯 ZTL 外｜AC Hotel 地下車庫', q: 'AC Hotel Firenze' }
+        ]
+      },
+      8: {
+        title: '🚗 1/25 今日專屬 ZTL 外停車場（比薩空車日）',
+        note: '大行李留在佛羅倫斯飯店，空車往返比薩最安心！',
+        spots: [
+          { label: '🅿️ ④ 比薩斜塔｜Via Cammeo 51 圍欄車場（走 5 分到草坪）', q: 'Parcheggio PisaMo Via Cammeo 51 Pisa' }
+        ]
+      },
+      9: {
+        title: '🅿️ 1/26 佛羅倫斯停妥車步行日',
+        note: '今日車停在 ZTL 外車庫不動，全程步行逛烏菲茲、百花圓頂、大衛像與百年藥妝。',
+        spots: [
+          { label: '🅿️ ③ 佛羅倫斯 ZTL 外｜AC Hotel 車庫位置', q: 'AC Hotel Firenze' }
+        ]
+      },
+      10: {
+        title: '🏎️ 1/27 雙超跑車場 ＆ 18:00 梅斯特雷還車',
+        note: '⚠️ 藍寶堅尼展廳禁背雙肩包（鎖入口免費置物櫃）；18:00 前加滿油還車拍收據！',
+        spots: [
+          { label: '🏎️ ⑤ 法拉利博物館｜Maranello 遊客車場', q: 'Museo Ferrari Maranello' },
+          { label: '🐂 ⑤ 藍寶堅尼原廠館｜Via Modena 12 訪客車位', q: 'Museo Automobili Lamborghini Via Modena 12 Sant Agata Bolognese' },
+          { label: '⛽ 還車據點｜Venezia Mestre 火車站租車中心', q: 'Venezia Mestre Station' }
+        ]
+      }
+    };
+
     const FALLBACK_DATA = {
       itinerary: [
-        { id: 'IT_D0_1', dayIndex: 0, dateLabel: '1/17 (日)', city: '台北出發', time: '20:30', transport: '計程車', title: '中信璀璨卡免費機接赴桃園 T1', detail: '華航商務艙櫃檯報到（連線同步後自動載入雙 PNR 代號）', important: true, mapQuery: '桃園國際機場第一航廈' },
-        { id: 'IT_D0_2', dayIndex: 0, dateLabel: '1/17 (日)', city: '台北出發', time: '23:35', transport: '飛機', title: '華航 CI 063 商務艙直飛維也納', detail: '全平躺機上過夜，預計隔日 06:50 抵 VIE T3', important: false, mapQuery: 'Vienna International Airport' },
-        { id: 'IT_D1_1', dayIndex: 1, dateLabel: '1/18 (一)', city: '布達佩斯 D1', time: '06:50', transport: '火車/高鐵', title: '抵維也納 VIE T3 ➔ Railjet 火車直達布達佩斯', detail: '搭 08:16/09:16 火車經 Wien Hbf 轉 Railjet 抵 Keleti，叫 Bolt XL 至第 5 區飯店寄行李', important: false, mapQuery: 'Budapest Keleti' },
-        { id: 'IT_D1_2', dayIndex: 1, dateLabel: '1/18 (一)', city: '布達佩斯 D1', time: '12:45', transport: '步行', title: 'VakVarjú 紅椒牛肉湯午餐 ➔ 聖伊什特萬聖殿登頂', detail: '必點紅椒牛肉湯、油封鴨腿；14:30 聖殿登頂，傍晚多瑙河岸散步', important: false, mapQuery: 'VakVarjú Étterem Pest' },
-        { id: 'IT_D2_1', dayIndex: 2, dateLabel: '1/19 (二)', city: '布達佩斯 D2', time: '08:45', transport: '地鐵/公車', title: '16 號公車上布達城堡山＆漁人堡', detail: '漁人堡、馬提亞斯教堂、Ruszwurm 百年奶油蛋糕', important: false, mapQuery: 'Fisherman Bastion Budapest' },
-        { id: 'IT_D2_2', dayIndex: 2, dateLabel: '1/19 (二)', city: '布達佩斯 D2', time: '17:00', transport: '地鐵/公車', title: '市立公園百年溜冰場夜場（Peggy 必排！）', detail: '14:15 可先選配塞切尼溫泉；避開 13:00-17:00 清場整冰，17:00-19:00 夜場溜冰', important: true, mapQuery: 'City Park Ice Rink Budapest' },
-        { id: 'IT_D3_1', dayIndex: 3, dateLabel: '1/20 (三)', city: '飛往羅馬', time: '09:45', transport: '地鐵/公車', title: '2 號電車拍國會大廈河岸外觀 ➔ 中央市場採買', detail: '鵝肝醬罐頭與酒類務必回飯店塞入託運大箱（3 件合併上限 60kg、單箱 ≤20kg 佳）', important: false, mapQuery: 'Central Market Hall Budapest' },
-        { id: 'IT_D3_2', dayIndex: 3, dateLabel: '1/20 (三)', city: '飛往羅馬', time: '16:15', transport: '飛機', title: '赴 BUD 機場 ➔ 19:20 Ryanair FR 6515 直飛羅馬 CIA', detail: '⚠️ 17:20 前必於 Ryanair App 完成線上報到領數位登機證！18:20 託運關櫃；抵 CIA 搭 €40 官方白計程車進城', important: true, mapQuery: 'Budapest Airport' },
-        { id: 'IT_D4_1', dayIndex: 4, dateLabel: '1/21 (四)', city: '羅馬競技場', time: '08:45', transport: '地鐵/公車', title: '【已購票】09:00 羅馬競技場 Attic 頂層閣樓聯票', detail: '⚠️ 必帶全員護照正本、禁超過 40x30x20cm 背包！08:45 前抵 Valadier 入口安檢，09:30 前二樓書店旁 Attic 報到', important: true, mapQuery: 'Colosseum Valadier Entrance Rome' },
-        { id: 'IT_D4_2', dayIndex: 4, dateLabel: '1/21 (四)', city: '羅馬競技場', time: '14:00', transport: '步行', title: '萬神殿＋金杯咖啡＋納沃納廣場＋許願池', detail: 'Two Sizes 提拉米蘇；16:45 特雷維噴泉許願池（週四全天開放池邊步道 €2）', important: false, mapQuery: 'Trevi Fountain Rome' },
-        { id: 'IT_D5_1', dayIndex: 5, dateLabel: '1/22 (五)', city: '梵蒂岡', time: '07:25', transport: '計程車', title: '08:00 梵蒂岡博物館首場 ➔ 聖彼得大教堂電梯登頂', detail: '午餐 Bonci 切片披薩；大教堂搭電梯省 231 階；晚餐 Tonnarello；20:15 飯店投幣洗烘第 1 次衣服', important: true, mapQuery: 'Vatican Museums Entrance' },
-        { id: 'IT_D6_1', dayIndex: 6, dateLabel: '1/23 (六)', city: '羅馬漫遊', time: '09:30', transport: '步行', title: '西班牙階梯冬季折扣季 ➔ 銀塔廣場貓咪神廟遺跡', detail: '孔多蒂街逛街、平丘觀景台；下午貓咪遺跡＆Regoli 生乳包，回房打包明早取車', important: false, mapQuery: 'Largo di Torre Argentina Rome' },
-        { id: 'IT_D7_1', dayIndex: 7, dateLabel: '1/24 (日)', city: '🚗自駕D1西恩納', time: '08:30', transport: '自駕', title: 'Roma Termini 取車 ➔ 天空之城 ➔ 西恩納 ➔ 佛羅倫斯', detail: '⚠️ 備台灣駕照＋國際駕照＋同名信用卡！確認雪鏈隨車、3 大箱平放拉緊遮物罩。停 ZTL 外停車場', important: true, mapQuery: 'Via Giovanni Giolitti 34 Roma' },
-        { id: 'IT_D8_1', dayIndex: 8, dateLabel: '1/25 (一)', city: '🚗自駕D2比薩', time: '08:45', transport: '自駕', title: '空車遊比薩斜塔 ➔ 米開朗基羅廣場夕陽 ➔ 丁骨牛排', detail: '大行李留飯店空車往返！停 Via Cammeo 51；15:30 計程車上廣場看夕陽；18:00 Dalloste 丁骨大牛排', important: false, mapQuery: 'Parcheggio PisaMo Via Cammeo 51 Pisa' },
-        { id: 'IT_D9_1', dayIndex: 9, dateLabel: '1/26 (二)', city: '佛羅倫斯三館', time: '08:15', transport: '步行', title: '烏菲茲美術館 ➔ 百花圓頂(463階) ➔ 大衛像 ➔ 百年藥妝', detail: '車停不動；午餐三明治；17:00 SMN 百年修道院藥妝退稅；晚間第 2 次洗烘衣', important: true, mapQuery: 'Uffizi Galleries Florence' },
-        { id: 'IT_D10_1', dayIndex: 10, dateLabel: '1/27 (三)', city: '🚗雙超跑還車', time: '08:15', transport: '自駕', title: '法拉利博物館 ➔ Cavallino 午餐 ➔ 藍寶堅尼 ➔ 18:00 梅斯特雷還車', detail: '⚠️ 藍寶堅尼展廳禁背雙肩包須鎖免費置物櫃；18:00 前於 Venezia Mestre 車站加滿油還車拍收據！', important: true, mapQuery: 'Museo Ferrari Maranello' },
-        { id: 'IT_D11_1', dayIndex: 11, dateLabel: '1/28 (四)', city: '威尼斯嘉年華', time: '08:15', transport: '船', title: '聖馬可嘉年華面具盛裝 ➔ 彩色島海鮮燉飯 ➔ 大運河', detail: '火車 10 分鐘進本島買 ACTV 24h 船票；13:15 彩色島 Al Gatto Nero 午餐；順遊玻璃島與 1 號船大運河', important: true, mapQuery: 'Piazza San Marco Venice' },
-        { id: 'IT_D12_1', dayIndex: 12, dateLabel: '1/29 (五)', city: '維洛納➔米蘭', time: '08:40', transport: '火車/高鐵', title: '高鐵停維洛納寄行李玩半天 ➔ 16:30 抵米蘭逛百貨折扣', detail: '維洛納 1 樓 KiPoint 寄 3 大箱（€18），逛競技場＆香草廣場紅酒燉飯；傍晚米蘭大教堂夜景', important: false, mapQuery: 'Verona Porta Nuova' },
-        { id: 'IT_D13_1', dayIndex: 13, dateLabel: '1/30 (六)', city: '米蘭大教堂', time: '09:30', transport: '步行', title: '聖毛里齊奧教堂(米蘭西斯汀) ➔ 米蘭大教堂電梯登頂 ➔ 運河晚餐', detail: '上午免費看壁畫與斯福爾扎城堡；14:00 大教堂登屋頂＆星巴克烘焙工坊；17:45 El Brellin 燉小牛膝', important: false, mapQuery: 'Duomo di Milano' },
-        { id: 'IT_D14_1', dayIndex: 14, dateLabel: '1/31 (日)', city: 'Outlet血拼', time: '08:40', transport: '地鐵/公車', title: '09:00 直達巴士赴 Serravalle Outlet 血拼＆晚間打包秤重', detail: '⚠️ 必帶護照正本滿 €70.01 開退稅單！晚間秤重控 78kg 內（展開第 4 件折疊袋須明早 11:25 前線上加購）；退稅品原盒吊牌集中同一箱', important: true, mapQuery: 'Serravalle Designer Outlet' },
-        { id: 'IT_D15_1', dayIndex: 15, dateLabel: '2/1 (一)', city: '飛維也納機場', time: '10:30', transport: '飛機', title: '睡飽退房赴 LIN ➔ 13:25 easyJet EJU5445 飛維也納機場飯店', detail: '⚠️ 11:25 開櫃、12:45 準時關櫃！14:50 抵 VIE 走連通道入住航廈對面飯店、逛 Billa 超市、整理退稅單', important: true, mapQuery: 'Milan Linate Airport' },
-        { id: 'IT_D16_1', dayIndex: 16, dateLabel: '2/2–2/3', city: '退稅返台', time: '07:50', transport: '飛機', title: 'VIE T1A 海關蓋章退稅 ➔ 11:00 華航 CI 064 商務艙返台', detail: '⚠️ ① 華航櫃檯貼直掛條後拉回退稅箱；② Zoll 海關蓋章送走退稅箱辦退稅；③ 2/3 05:35 抵桃園 T1 免費機接返家迎除夕', important: true, mapQuery: 'Vienna Airport Terminal 1A' }
+        { id: 'IT_D0_1', dayIndex: 0, dateLabel: '1/17 (日)', city: '台北出發', time: '20:30', transport: '計程車', title: '中信璀璨卡免費機接赴桃園 T1', detail: '華航商務艙櫃檯報到（輸入密碼同步後載入完整雙 PNR）', important: true, mapQuery: '桃園國際機場第一航廈', lat: 25.0816, lng: 121.2378 },
+        { id: 'IT_D0_2', dayIndex: 0, dateLabel: '1/17 (日)', city: '台北出發', time: '23:35', transport: '飛機', title: '華航 CI 063 商務艙直飛維也納', detail: '全平躺機上過夜，預計隔日 06:50 抵 VIE T3', important: false, mapQuery: 'Vienna International Airport', lat: 25.0797, lng: 121.2342 },
+        { id: 'IT_D4_1', dayIndex: 4, dateLabel: '1/21 (四)', city: '羅馬競技場', time: '08:45', transport: '地鐵/公車', title: '【已購票】09:00 羅馬競技場 Attic 頂層閣樓聯票', detail: '⚠️ 必帶護照正本、禁大於 40x30x20cm 背包！08:45 Valadier 安檢、09:30 二樓書店旁報到', important: true, mapQuery: 'Colosseum Valadier Entrance Rome', lat: 41.8902, lng: 12.4922 },
+        { id: 'IT_D4_2', dayIndex: 4, dateLabel: '1/21 (四)', city: '羅馬競技場', time: '10:45', transport: '步行', title: '古羅馬廣場＆帕拉丁山觀景台', detail: '持同一張聯票順遊', important: false, mapQuery: 'Roman Forum Rome', lat: 41.8925, lng: 12.4853 },
+        { id: 'IT_D4_3', dayIndex: 4, dateLabel: '1/21 (四)', city: '羅馬競技場', time: '14:00', transport: '步行', title: '萬神殿 Pantheon ＆ 金杯咖啡', detail: '萬神殿門票 €5', important: false, mapQuery: 'Pantheon Rome', lat: 41.8986, lng: 12.4769 },
+        { id: 'IT_D4_4', dayIndex: 4, dateLabel: '1/21 (四)', city: '羅馬競技場', time: '15:15', transport: '步行', title: '納沃納廣場＆Two Sizes 提拉米蘇', detail: '四河噴泉散步', important: false, mapQuery: 'Piazza Navona Rome', lat: 41.8992, lng: 12.4731 },
+        { id: 'IT_D4_5', dayIndex: 4, dateLabel: '1/21 (四)', city: '羅馬競技場', time: '16:45', transport: '步行', title: '特雷維噴泉許願池', detail: '週四全天開放池邊步道 €2', important: false, mapQuery: 'Trevi Fountain Rome', lat: 41.9009, lng: 12.4833 }
       ],
-      bookings: [
-        { id: 'BK_FL1', type: '✈️ 國際航班', status: '🟢 已確認', dateRange: '1/17 & 2/2', title: '中華航空 CI 063 / CI 064 台北⇄維也納 商務艙', code: '🔒 貼上後台網址與密碼即載入雙 PNR', detail: '3 人商務艙已開票；回程享 6 件×32kg 額度', mapQuery: '桃園國際機場第一航廈', note: '待電洽華航完成 TCP 同行註記與選位' },
-        { id: 'BK_FL2', type: '✈️ 歐陸航班', status: '🟢 已確認', dateRange: '1/20 19:20–21:00', title: 'Ryanair FR 6515 布達佩斯 BUD ➔ 羅馬 CIA', code: '🔒 連線後載入 PNR（座位 19D/E/F）', detail: 'Plus 票×3：3 件×20kg 託運（同單合併上限 60kg，單箱≤32kg）＋3 件座位下小包', mapQuery: 'Budapest Airport', note: '❌ 尚未線上報到！1/20 17:20 前必用 App 領數位登機證；18:20 關櫃' },
-        { id: 'BK_FL3', type: '✈️ 歐陸航班', status: '🟢 已確認', dateRange: '2/1 13:25–14:50', title: 'easyJet EJU5445 米蘭 LIN ➔ 維也納 VIE', code: '🔒 連線後載入 PNR', detail: 'Light 票＋3 件×26kg Hold bag（全團共享 78kg 合併計重，單箱≤32kg）', mapQuery: 'Milan Linate Airport', note: '❌ 2027-01-02 開放免費線上報到；2/1 12:45 準時關櫃' },
-        { id: 'BK_TK1', type: '🎟️ 必搶門票', status: '🟢 已確認', dateRange: '1/21 09:00 場', title: '羅馬競技場 Full Experience - Attico 頂層閣樓聯票', code: '🔒 連線後載入訂單與三人票號', detail: '含 1-2 層＋Attic 頂層＋古羅馬廣場＋帕拉丁山（€72 已付）', mapQuery: 'Colosseum Valadier Entrance', note: '08:45 Valadier 安檢、09:30 二樓書店旁報到；必帶護照正本' },
-        { id: 'BK_CAR', type: '🚗 跨城租車', status: '🟡 待預訂', dateRange: '1/24 08:30 – 1/27 18:00', title: '義大利 4 天跨城自駕（羅馬 Termini 取 ➔ 梅斯特雷還）', code: '待訂（鎖定 Sixt / Hertz）', detail: '必訂大型旅行車 Station Wagon 或深色廂型車 Minivan＋零自負額全險＋冬季雪鏈', mapQuery: 'Via Giovanni Giolitti 34 Roma', note: '定案後點編輯或丟討論區即可改為已確認' },
-        { id: 'BK_HT1', type: '🏨 住宿(2晚)', status: '🟡 待預訂', dateRange: '1/18 – 1/20', title: '布達佩斯（第 5 區河畔／瓦茨街平路）', code: '候選：Budapest Marriott 或 Mercure / Adina', detail: '確認三人床位配置、有電梯、24h 寄物；避開第 6 區短租', mapQuery: 'Budapest Marriott Hotel', note: '' },
-        { id: 'BK_HT2', type: '🏨 住宿(4晚)', status: '🟡 待預訂', dateRange: '1/20 – 1/24', title: '羅馬（歌劇院對面・走 7 分鐘取車）', code: '首選候選：iQ Hotel Roma (Comfort Triple)', detail: '館內自備投幣洗烘衣房（1/22 第 1 次洗衣）', mapQuery: 'iQ Hotel Roma', note: '城市稅 €7.5/人/晚' },
-        { id: 'BK_HT3', type: '🏨 住宿(3晚)', status: '🟡 待預訂', dateRange: '1/24 – 1/27', title: '佛羅倫斯（ZTL 外＋自有地下車庫）', code: '萬豪首選：AC Hotel Firenze（備選 Ambasciatori）', detail: 'Superior 以上含第 3 床；位於 ZTL 外車庫 €18/晚', mapQuery: 'AC Hotel Firenze', note: '走 7 分鐘有 Wash & Dry' },
-        { id: 'BK_HT4', type: '🏨 住宿(2晚)', status: '🟡 待預訂', dateRange: '1/27 – 1/29', title: '威尼斯梅斯特雷（免扛橋＋免費車庫）', code: '萬豪首選：Four Points Mestre（備選 Staycity）', detail: '45m² Family Room 免費車庫＋白金早餐，火車 10 分鐘進本島', mapQuery: 'Four Points by Sheraton Venice Mestre', note: '' },
-        { id: 'BK_HT5', type: '🏨 住宿(3晚)', status: '🟡 待預訂', dateRange: '1/29 – 2/1', title: '米蘭（中央車站與 Outlet 巴士走 5 分鐘）', code: '點數首選：Duo Milan Porta Nuova（備選 UNA Century）', detail: '優先用萬豪點數換 3 晚三人房享白金早餐', mapQuery: 'Duo Milan Porta Nuova', note: '' },
-        { id: 'BK_HT6', type: '🏨 住宿(1晚)', status: '🟡 待預訂', dateRange: '2/1 – 2/2', title: '維也納機場（航廈正對面連通道）', code: '直通首選：Hotel NH Vienna Airport（或 Moxy）', detail: '入境大廳對面走 3 分鐘，05:30 供早餐，隔早推車直入 T1A 退稅', mapQuery: 'Hotel NH Vienna Airport Conference Center', note: '' }
-      ],
-      expenses: [
-        { id: 'EXP_1', date: '2026-12-22', title: '羅馬競技場 Attic 頂層聯票 (3人)', category: '🎟️ 門票', amount: 72.00, currency: 'EUR', payer: 'Mo爸', taxFree: false },
-        { id: 'EXP_2', date: '2026-12-23', title: 'easyJet 米蘭飛維也納 (含3×26kg)', category: '🚗 交通/油資', amount: 239.91, currency: 'EUR', payer: 'Mo爸', taxFree: false }
-      ],
-      checklist: [
-        { id: 'CHK_1', group: '🔥 行前預訂與預辦登機', title: 'Ryanair FR 6515 App 線上預辦登機＆領 3 人數位登機證', done: false, note: '現已開放，最遲 1/20 17:20 前完成' },
-        { id: 'CHK_2', group: '🔥 行前預訂與預辦登機', title: '2027/01/02 開放：easyJet EJU5445 免費線上報到＋填護照 API', done: false, note: '1/2 一開放即辦提高免費連坐率' },
-        { id: 'CHK_3', group: '🔥 行前預訂與預辦登機', title: '鎖定六城 15 晚三人房（米蘭萬豪點數房優先）', done: false, note: '確認有電梯與三人床配置' },
-        { id: 'CHK_4', group: '🔥 行前預訂與預辦登機', title: '預訂 1/24–1/27 義大利 4 天大型旅行車/廂型車（全險＋雪鏈）', done: false, note: 'Roma Termini 取 ➔ Mestre 還' },
-        { id: 'CHK_5', group: '🔥 行前預訂與預辦登機', title: '預訂門票：梵蒂岡首場、佛羅倫斯三館、法拉利＋藍寶堅尼、米蘭大教堂', done: false, note: '' },
-        { id: 'CHK_6', group: '🔥 行前預訂與預辦登機', title: '預訂餐廳：丁骨牛排 Dalloste、法拉利對面 Cavallino、彩色島 Al Gatto Nero', done: false, note: '' },
-        { id: 'CHK_7', group: '🔥 行前預訂與預辦登機', title: '補填機票隨附旅平險保單細項＆預約中信璀璨卡免費桃園機接', done: false, note: '並電洽華航完成雙 PNR 同行註記' },
-        { id: 'CHK_8', group: '🎒 必帶證件與自駕防呆裝備', title: '三人護照正本（競技場與 Outlet 退稅當日必隨身攜帶）', done: false, note: '' },
-        { id: 'CHK_9', group: '🎒 必帶證件與自駕防呆裝備', title: '主駕駛：台灣駕照正本 ＋ 國際駕照正本 ＋ 同名實體信用卡', done: false, note: '租車櫃檯缺一不可' },
-        { id: 'CHK_10', group: '🎒 必帶證件與自駕防呆裝備', title: '小額歐元現鈔 €300–400（付城市稅）＋ 帶輪折疊袋 ＋ 隨身行李秤', done: false, note: '' }
-      ],
-      emergency: [
-        { id: 'EM_2', group: '🇹🇼 外交部與駐外館處', title: '外交部旅外國人急難救助全球專線（桃機 24h）', phone: '+886-3-398-2629', note: '境內免付費 0800-085-095（出發前建議核對領務局最新公告）' },
-        { id: 'EM_3', group: '🇹🇼 外交部與駐外館處', title: '駐匈牙利代表處（布達佩斯 D1–D3）', phone: '+36-30-964-1546', note: '急難救助行動專線' },
-        { id: 'EM_4', group: '🇹🇼 外交部與駐外館處', title: '駐義大利代表處（羅馬／中南義 D3–D7）', phone: '+39-366-806-6434', note: '護照遺失補發與急難救助' },
-        { id: 'EM_5', group: '🇹🇼 外交部與駐外館處', title: '駐米蘭辦事處（北義：佛羅倫斯／威尼斯／米蘭 D7–D15）', phone: '+39-334-369-2427', note: '北義轄區急難救助' },
-        { id: 'EM_6', group: '🇹🇼 外交部與駐外館處', title: '駐奧地利代表處（維也納 D1, D15–D16）', phone: '+43-664-345-0455', note: '維也納轄區急難救助' },
-        { id: 'EM_7', group: '🛡️ 旅平險與租車救援', title: '機票隨附旅平險／海外急難救助專線', phone: '+886-2-2772-5678', note: '🔒 連線載入雙保單號；補填保單細項後可點 ✏️ 更新專屬救援電話' },
-        { id: 'EM_8', group: '🛡️ 旅平險與租車救援', title: '義大利租車 24h 道路救援（Sixt / Hertz 待填）', phone: '+39-02-9475-7979', note: '取車時請拍合約道路救援電話與車牌更新於此' },
-        { id: 'EM_B1', group: '💳 信用卡海外掛失(6家)', title: '滙豐銀行 HSBC（旅人無限卡）', phone: '+886-2-6616-6000', note: '24h 海外掛失／客服（請核對卡背無限卡專線）' },
-        { id: 'EM_B2', group: '💳 信用卡海外掛失(6家)', title: '中國信託 CTBC（華航璀璨無限卡）', phone: '+886-2-2745-8080', note: '鼎極／無限卡亦可撥 +886-2-2769-5000（請核對卡背）' },
-        { id: 'EM_B3', group: '💳 信用卡海外掛失(6家)', title: '台新銀行 Taishin Bank', phone: '+886-2-2655-3355', note: '24h 信用卡海外掛失專線（請核對卡背）' },
-        { id: 'EM_B4', group: '💳 信用卡海外掛失(6家)', title: '國泰世華 Cathay United Bank', phone: '+886-2-2383-1000', note: '24h 信用卡海外掛失專線（請核對卡背）' },
-        { id: 'EM_B5', group: '💳 信用卡海外掛失(6家)', title: '永豐銀行 Bank SinoPac', phone: '+886-2-2528-7776', note: '24h 信用卡海外掛失專線（請核對卡背）' },
-        { id: 'EM_B6', group: '💳 信用卡海外掛失(6家)', title: '台北富邦 Taipei Fubon Bank', phone: '+886-2-8751-1313', note: '24h 海外掛失（或 +886-2-8751-6665，請核對卡背）' }
-      ],
-      discussion: [
-        { id: 'M1', time: '示範 1', sender: 'Kelly媽', text: '📍 正在高速公路往西恩納，Mo爸開車想上廁所，附近哪裡有廁所？', navUrl: '' },
-        { id: 'M2', time: '示範 1', sender: '特助', text: '抓到定位囉！順向最近 2 個乾淨洗手間：\n1. Autogrill 服務區（前方 2.4 km・約 3 分鐘）：免費停車直接進去。\n2. Bar Centrale（下交流道右轉 450 m）：點杯 €1.2 Espresso 就能借廁所。\nMo爸直接按下方大按鈕切導航！', navUrl: 'https://www.google.com/maps/search/Autogrill+OR+public+toilet/' },
-        { id: 'M3', time: '示範 2', sender: 'Peggy', text: '📷 [上傳義大利文菜單] 幫我翻這張重點，我們三個人怎麼點？', navUrl: '' },
-        { id: 'M4', time: '示範 2', sender: '特助', text: '菜單重點幫妳翻好囉：\n• Bistecca alla Fiorentina｜佛羅倫斯厚切丁骨牛排（按公斤算，3 人點 1.2kg 剛好）\n• Pici al Tartufo｜黑松露手工粗麵（必點招牌！）\n• Tiramisù della Casa｜主廚手工提拉米蘇\n💡 帳單 Coperto €3/人 是正常桌費，指這畫面給店員看就行！', navUrl: '' }
-      ]
+      bookings: [],
+      expenses: [],
+      checklist: [],
+      emergency: [],
+      discussion: [],
+      pendingProposals: []
     };
 
     const LS_DATA_KEY = 'eu2027_handbook_data_v1';
     const LS_QUEUE_KEY = 'eu2027_offline_queue_v1';
     const LS_CFG_KEY = 'eu2027_config_v1';
 
-    let appConfig = { role: 'Mo爸', gasUrl: '', passcode: '' };
+    let appConfig = { role: 'Mo爸', gasUrl: DEFAULT_GAS_URL, passcode: '' };
     let appData = JSON.parse(JSON.stringify(FALLBACK_DATA));
     let offlineQueue = [];
     let currentTab = 'today';
-    let currentDayIndex = 0;
+    let currentDayIndex = 4;
+    let mapMode = 'sketch';
+    let leafletMap = null;
+    let leafletLayerGroup = null;
     let expTaxFreeFlag = false;
     let filterOnlyTaxFree = false;
     let itImportantFlag = false;
     let pendingChatImageBase64 = '';
     let pendingChatGps = null;
 
+    function cleanTimeStr(val) {
+      const s = String(val === undefined || val === null ? '' : val).trim();
+      if (!s) return '09:00';
+      const gmt = s.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*GMT/i);
+      if (gmt) return ('0' + gmt[1]).slice(-2) + ':' + gmt[2];
+      const hm = s.match(/^(\d{1,2})[:：](\d{2})/);
+      if (hm) return ('0' + hm[1]).slice(-2) + ':' + hm[2];
+      return s;
+    }
+
     function loadLocalState() {
       try {
         const savedCfg = localStorage.getItem(LS_CFG_KEY);
         if (savedCfg) appConfig = Object.assign(appConfig, JSON.parse(savedCfg));
+        if (!appConfig.gasUrl) appConfig.gasUrl = DEFAULT_GAS_URL;
         const savedData = localStorage.getItem(LS_DATA_KEY);
         if (savedData) appData = Object.assign(appData, JSON.parse(savedData));
         const savedQ = localStorage.getItem(LS_QUEUE_KEY);
@@ -1311,6 +1456,7 @@
     }
 
     function saveLocalState() {
+      if (!appConfig.gasUrl) appConfig.gasUrl = DEFAULT_GAS_URL;
       localStorage.setItem(LS_CFG_KEY, JSON.stringify(appConfig));
       localStorage.setItem(LS_DATA_KEY, JSON.stringify(appData));
       localStorage.setItem(LS_QUEUE_KEY, JSON.stringify(offlineQueue));
@@ -1325,9 +1471,11 @@
       }
     }
 
-    async function syncWithCloud(showAlertOnError) {
-      if (!appConfig.gasUrl || !appConfig.passcode) {
+    async function syncWithCloud(showAlertOnError, customAction, extraPayload) {
+      if (!appConfig.gasUrl) appConfig.gasUrl = DEFAULT_GAS_URL;
+      if (!appConfig.passcode) {
         updateSyncStatusUI();
+        if (showAlertOnError) openSettingsModal();
         return;
       }
       if (!navigator.onLine) {
@@ -1337,15 +1485,17 @@
       setSyncPillText('🔄 同步中...', false);
       const snapshotQueue = offlineQueue.slice();
       try {
+        const bodyObj = Object.assign({
+          action: customAction || 'syncAll',
+          passcode: appConfig.passcode,
+          sender: appConfig.role,
+          queue: snapshotQueue
+        }, extraPayload || {});
+
         const res = await fetch(appConfig.gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'syncAll',
-            passcode: appConfig.passcode,
-            sender: appConfig.role,
-            queue: snapshotQueue
-          })
+          body: JSON.stringify(bodyObj)
         });
         const json = await res.json();
         if (json && json.ok && json.data) {
@@ -1354,11 +1504,11 @@
           saveLocalState();
           renderAll();
         } else if (showAlertOnError) {
-          alert(json.error || '同步未成功，請檢查通關密碼或網址');
+          alert((json && json.error) || '同步未成功，請確認通關密碼（密碼提示詞：公司統編）');
         }
       } catch (err) {
         if (showAlertOnError) {
-          alert('目前無法連線至雲端後台，請確認 Apps Script 部署網址是否以 /exec 結尾且權限設為「所有人」。');
+          alert('連線雲端後台失敗，請稍後再試或檢查網路狀態。');
         }
       } finally {
         updateSyncStatusUI();
@@ -1366,11 +1516,19 @@
     }
 
     function manualSync() {
-      if (!appConfig.gasUrl) {
+      if (!appConfig.passcode) {
         openSettingsModal();
         return;
       }
       syncWithCloud(true);
+    }
+
+    function triggerCheckExternal() {
+      if (!appConfig.passcode) {
+        openSettingsModal();
+        return;
+      }
+      syncWithCloud(true, 'checkExternal');
     }
 
     function setSyncPillText(txt, isOffline) {
@@ -1384,8 +1542,8 @@
 
     function updateSyncStatusUI() {
       const qLen = offlineQueue.length;
-      if (!appConfig.gasUrl) {
-        setSyncPillText(qLen > 0 ? `🔑 未綁定後台 (暫存${qLen})` : '🔑 點此貼網址連線後台', true);
+      if (!appConfig.passcode) {
+        setSyncPillText('🔑 請輸入密碼同步', true);
         return;
       }
       if (!navigator.onLine) {
@@ -1397,13 +1555,14 @@
 
     window.addEventListener('online', () => {
       updateSyncStatusUI();
-      if (appConfig.gasUrl && offlineQueue.length > 0) syncWithCloud(false);
+      if (appConfig.passcode && offlineQueue.length > 0) syncWithCloud(false);
     });
     window.addEventListener('offline', updateSyncStatusUI);
 
+    // 徹底修復 iPhone Duo 旋轉後頂部留白與標籤錯亂問題
     function updateViewportBadge() {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const w = document.documentElement.clientWidth || window.innerWidth;
+      const h = document.documentElement.clientHeight || window.innerHeight;
       let label = '📱 Pro 直向';
       if ((w >= 760 && w > h && h >= 480) || w >= 880) {
         label = '💻 Duo 橫向雙頁';
@@ -1417,7 +1576,24 @@
       if (bTop) bTop.textContent = label;
       if (bSide) bSide.textContent = label;
     }
-    window.addEventListener('resize', updateViewportBadge);
+
+    function handleViewportChange() {
+      updateViewportBadge();
+      if (currentTab === 'itinerary' && mapMode === 'real' && leafletMap) {
+        setTimeout(() => { try { leafletMap.invalidateSize(); } catch (e) {} }, 220);
+      }
+    }
+
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => {
+        window.scrollTo(0, 0);
+        handleViewportChange();
+      }, 150);
+      setTimeout(() => {
+        handleViewportChange();
+      }, 420);
+    });
 
     function renderBookmarks() {
       const topHtml = TABS.map(t =>
@@ -1439,13 +1615,49 @@
         sec.classList.toggle('hidden', sec.id !== 'tab-' + tabId);
       });
       renderBookmarks();
+      if (tabId === 'itinerary') {
+        renderItinerary();
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function jumpToZtlDay() {
       currentDayIndex = 7;
       switchTab('itinerary');
-      renderItinerary();
+    }
+
+    // 渲染全域待拍板確認橫幅（來自 LINE 喵特助或 Gemini 改母檔）
+    function renderGlobalProposals() {
+      const box = document.getElementById('globalProposalsContainer');
+      const list = appData.pendingProposals || [];
+      if (!list.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="proposal-banner">
+          <div style="font-weight:900;font-size:1.05rem;">🔔 偵測到 ${list.length} 筆來自 LINE 喵特助／雲端母檔的新變更（任一人同意即覆蓋地圖・行事曆・雙母檔）</div>
+          ${list.map(item => `
+            <div class="proposal-item">
+              <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <span class="badge badge-bell">📡 ${escapeHtml(item.source)}</span>
+                <span style="font-size:0.82rem;color:var(--ink-soft);">${escapeHtml(item.time)}</span>
+              </div>
+              <div style="font-weight:800;font-size:1.02rem;margin-bottom:8px;">${escapeHtml(item.summary)}</div>
+              <div class="btn-grid-2">
+                <button class="big-btn btn-sage" style="min-height:44px;font-size:0.94rem;" onclick="resolveExternalProposal('${escapeHtml(item.id)}', 'APPROVE')">✅ 同意覆蓋全局連動</button>
+                <button class="big-btn btn-white" style="min-height:44px;font-size:0.94rem;" onclick="resolveExternalProposal('${escapeHtml(item.id)}', 'DISMISS')">✕ 略過此建議</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function resolveExternalProposal(proposalId, decision) {
+      syncWithCloud(true, 'resolveProposal', { proposalId: proposalId, decision: decision });
     }
 
     function renderToday() {
@@ -1459,8 +1671,7 @@
         titleEl.textContent = `距離 1/17 維也納出發還有 ${diffDays} 天`;
         badgeEl.textContent = '行前衝刺期';
       } else if (diffDays >= -17) {
-        const tripDay = Math.abs(diffDays);
-        titleEl.textContent = `旅途進行中：Day ${tripDay}`;
+        titleEl.textContent = `旅途進行中：Day ${Math.abs(diffDays)}`;
         badgeEl.textContent = '歐洲實戰中';
       } else {
         titleEl.textContent = '2027 歐洲 17 天家庭回憶錄';
@@ -1471,7 +1682,7 @@
       document.getElementById('importantRemindersList').innerHTML = impItems.map(it => `
         <div class="timeline-item important" style="margin-bottom:10px;">
           <div class="tl-badges">
-            <span class="badge badge-bell">🔔 ${escapeHtml(it.dateLabel)} ${escapeHtml(it.time)}</span>
+            <span class="badge badge-bell">🔔 ${escapeHtml(it.dateLabel)} ${escapeHtml(cleanTimeStr(it.time))}</span>
             <span class="badge badge-trans">${escapeHtml(it.city)}</span>
           </div>
           <div class="tl-title">${escapeHtml(it.title)}</div>
@@ -1481,23 +1692,270 @@
 
       const doneChk = (appData.checklist || []).filter(c => c.done).length;
       const totalChk = (appData.checklist || []).length;
-      const confirmedBk = (appData.bookings || []).filter(b => b.status.includes('已確認')).length;
+      const confirmedBk = (appData.bookings || []).filter(b => String(b.status).includes('已確認')).length;
       const totalBk = (appData.bookings || []).length;
       const taxCount = (appData.expenses || []).filter(e => e.taxFree).length;
 
       document.getElementById('todaySummaryStats').innerHTML = `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div class="timeline-item" style="margin:0;background:var(--pastel-sky);">
-            <div style="font-size:0.88rem;font-weight:700;">機酒車門票定案</div>
-            <div style="font-size:1.35rem;font-weight:900;">${confirmedBk} / ${totalBk} 項</div>
+            <div style="font-size:0.86rem;font-weight:700;">機酒車門票定案</div>
+            <div style="font-size:1.3rem;font-weight:900;">${confirmedBk} / ${totalBk} 項</div>
           </div>
           <div class="timeline-item" style="margin:0;background:var(--pastel-sage);">
-            <div style="font-size:0.88rem;font-weight:700;">行前與打包清單</div>
-            <div style="font-size:1.35rem;font-weight:900;">${doneChk} / ${totalChk} 項</div>
+            <div style="font-size:0.86rem;font-weight:700;">行前與打包清單</div>
+            <div style="font-size:1.3rem;font-weight:900;">${doneChk} / ${totalChk} 項</div>
           </div>
         </div>
         <div class="timeline-item" style="margin:10px 0 0;background:var(--pastel-lavender);">
-          <div style="font-size:0.92rem;font-weight:800;">🧾 已標記滿 €70.01 待退稅單據：${taxCount} 筆</div>
+          <div style="font-size:0.9rem;font-weight:800;">🧾 已標記滿 €70.01 待退稅單據：${taxCount} 筆</div>
+        </div>
+      `;
+    }
+
+    // ==================== 動態景點地圖（預設暖色方格手繪方位圖 ＋ 可切實景街道圖） ====================
+    function haversineKm(lat1, lng1, lat2, lng2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatDist(km) {
+      if (km < 1) return Math.round(km * 1000) + 'm';
+      if (km < 20) return km.toFixed(1) + 'km';
+      return Math.round(km) + 'km';
+    }
+
+    function setMapMode(mode) {
+      mapMode = mode;
+      document.getElementById('btnMapSketch').classList.toggle('active', mode === 'sketch');
+      document.getElementById('btnMapReal').classList.toggle('active', mode === 'real');
+      document.getElementById('sketchMapContainer').classList.toggle('hidden', mode !== 'sketch');
+      document.getElementById('realMapContainer').classList.toggle('hidden', mode !== 'real');
+      renderDayMap();
+    }
+
+    function getCurrentDayItems() {
+      return (appData.itinerary || [])
+        .filter(i => Number(i.dayIndex) === Number(currentDayIndex))
+        .sort((a, b) => cleanTimeStr(a.time).localeCompare(cleanTimeStr(b.time)));
+    }
+
+    function renderDayMap() {
+      const items = getCurrentDayItems();
+      const validStops = [];
+      items.forEach((it, idx) => {
+        const lat = Number(it.lat || 0);
+        const lng = Number(it.lng || 0);
+        if (lat && lng) {
+          validStops.push({
+            num: idx + 1,
+            time: cleanTimeStr(it.time),
+            title: it.title,
+            shortTitle: it.title.replace(/^【[^】]+】/, '').slice(0, 12),
+            lat: lat,
+            lng: lng,
+            important: !!it.important,
+            mapQuery: it.mapQuery || it.title
+          });
+        }
+      });
+
+      // 更新底部圖例與全天多站路線網址
+      const legendEl = document.getElementById('mapLegendList');
+      legendEl.innerHTML = items.map((it, idx) => `
+        <span class="map-legend-chip">
+          <span class="stop-num-dot">${idx + 1}</span>
+          <span>${escapeHtml(cleanTimeStr(it.time))} ${escapeHtml(it.title.replace(/^【[^】]+】/, '').slice(0, 14))}</span>
+        </span>
+      `).join('');
+
+      const routeBtn = document.getElementById('fullDayRouteBtn');
+      const routeTargets = items.map(it => (it.lat && it.lng) ? `${it.lat},${it.lng}` : (it.mapQuery || it.title)).filter(Boolean);
+      if (routeTargets.length >= 2) {
+        const origin = encodeURIComponent(routeTargets[0]);
+        const dest = encodeURIComponent(routeTargets[routeTargets.length - 1]);
+        const wps = routeTargets.slice(1, -1).map(encodeURIComponent).join('|');
+        routeBtn.href = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}` + (wps ? `&waypoints=${wps}` : '');
+        routeBtn.classList.remove('hidden');
+      } else if (routeTargets.length === 1) {
+        routeBtn.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(routeTargets[0])}`;
+        routeBtn.classList.remove('hidden');
+      } else {
+        routeBtn.classList.add('hidden');
+      }
+
+      if (mapMode === 'sketch') {
+        renderSketchSvgMap(validStops, items);
+      } else {
+        renderRealLeafletMap(validStops);
+      }
+    }
+
+    function renderSketchSvgMap(stops, allItems) {
+      const wrap = document.getElementById('sketchMapContainer');
+      if (stops.length === 0) {
+        wrap.innerHTML = `<div style="padding:26px;text-align:center;color:var(--ink-soft);font-weight:700;">尚無座標資料（連網同步後將自動繪製當日手繪方位圖）</div>`;
+        return;
+      }
+
+      const W = 540, H = 370;
+      const padX = 76, padY = 64;
+
+      // 投影真實經緯度到方格紙畫布（並考量歐洲緯度 cos 比例校正）
+      const avgLat = stops.reduce((s, p) => s + p.lat, 0) / stops.length;
+      const cosLat = Math.cos(avgLat * Math.PI / 180) || 0.72;
+      const proj = stops.map(p => ({ x: p.lng * cosLat, y: -p.lat }));
+
+      let minX = Math.min(...proj.map(p => p.x));
+      let maxX = Math.max(...proj.map(p => p.x));
+      let minY = Math.min(...proj.map(p => p.y));
+      let maxY = Math.max(...proj.map(p => p.y));
+
+      const spanX = Math.max(maxX - minX, 0.002);
+      const spanY = Math.max(maxY - minY, 0.002);
+      const scale = Math.min((W - padX * 2) / spanX, (H - padY * 2) / spanY);
+
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+
+      const pts = stops.map((s, i) => {
+        const sx = stops.length === 1 ? W / 2 : (W / 2 + (proj[i].x - cx) * scale);
+        const sy = stops.length === 1 ? H / 2 : (H / 2 + (proj[i].y - cy) * scale);
+        return Object.assign({}, s, { sx: sx, sy: sy });
+      });
+
+      // 稍微推開距離過近重疊的圓點，確保手機一眼看清順序
+      for (let pass = 0; pass < 6; pass++) {
+        for (let i = 0; i < pts.length; i++) {
+          for (let j = i + 1; j < pts.length; j++) {
+            const dx = pts[j].sx - pts[i].sx;
+            const dy = pts[j].sy - pts[i].sy;
+            const d = Math.sqrt(dx * dx + dy * dy);
+            if (d < 46) {
+              const ang = d < 0.1 ? (i * 1.2) : Math.atan2(dy, dx);
+              const push = (46 - d) / 2;
+              pts[i].sx = Math.max(46, Math.min(W - 46, pts[i].sx - Math.cos(ang) * push));
+              pts[i].sy = Math.max(46, Math.min(H - 46, pts[i].sy - Math.sin(ang) * push));
+              pts[j].sx = Math.max(46, Math.min(W - 46, pts[j].sx + Math.cos(ang) * push));
+              pts[j].sy = Math.max(46, Math.min(H - 46, pts[j].sy + Math.sin(ang) * push));
+            }
+          }
+        }
+      }
+
+      let pathSvg = '';
+      let distBadgesSvg = '';
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const mx = (a.sx + b.sx) / 2;
+        const my = (a.sy + b.sy) / 2;
+        const km = haversineKm(a.lat, a.lng, b.lat, b.lng);
+        pathSvg += `<line x1="${a.sx.toFixed(1)}" y1="${a.sy.toFixed(1)}" x2="${b.sx.toFixed(1)}" y2="${b.sy.toFixed(1)}" stroke="#8C7A6B" stroke-width="3.2" stroke-dasharray="7 6" stroke-linecap="round" />`;
+        if (km > 0.04) {
+          distBadgesSvg += `
+            <g transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)})">
+              <rect x="-24" y="-10" width="48" height="20" rx="10" fill="#FFFDF8" stroke="#D9C7B0" stroke-width="1.5" />
+              <text x="0" y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#6B5A4D">${formatDist(km)}</text>
+            </g>`;
+        }
+      }
+
+      let nodesSvg = '';
+      pts.forEach((p, idx) => {
+        const fillCol = p.important ? '#D67469' : '#58875E';
+        const lblY = (p.sy > H - 62) ? -26 : 31;
+        const lblW = Math.min(132, Math.max(76, p.shortTitle.length * 12 + 16));
+        const clampedX = Math.max(lblW / 2 + 6, Math.min(W - lblW / 2 - 6, p.sx));
+        nodesSvg += `
+          <g>
+            <circle cx="${p.sx.toFixed(1)}" cy="${p.sy.toFixed(1)}" r="16" fill="${fillCol}" stroke="#FFFDF9" stroke-width="3" />
+            <text x="${p.sx.toFixed(1)}" y="${(p.sy + 5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="900" fill="#FFFFFF">${p.num}</text>
+            <rect x="${(clampedX - lblW / 2).toFixed(1)}" y="${(p.sy + lblY - 13).toFixed(1)}" width="${lblW}" height="22" rx="8" fill="rgba(255,253,248,0.95)" stroke="#CBB89E" stroke-width="1.5" />
+            <text x="${clampedX.toFixed(1)}" y="${(p.sy + lblY + 2).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" fill="#3D332C">${escapeHtml(p.shortTitle)}</text>
+          </g>`;
+      });
+
+      const meta = DAYS_META[currentDayIndex] || DAYS_META[0];
+      wrap.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
+          <g transform="translate(${W - 44}, 32)">
+            <circle cx="0" cy="0" r="18" fill="#FFFDF8" stroke="#CBB89E" stroke-width="1.8" />
+            <text x="0" y="-2" text-anchor="middle" font-size="11" font-weight="900" fill="#D67469">▲</text>
+            <text x="0" y="11" text-anchor="middle" font-size="11" font-weight="900" fill="#3D332C">北</text>
+          </g>
+          <rect x="12" y="12" width="196" height="28" rx="10" fill="#FCEBD2" stroke="#E6C79C" stroke-width="1.5" />
+          <text x="22" y="30" font-size="12.5" font-weight="800" fill="#3D332C">D${currentDayIndex} ${escapeHtml(meta.city)}（${stops.length} 站方位）</text>
+          ${pathSvg}
+          ${distBadgesSvg}
+          ${nodesSvg}
+        </svg>
+      `;
+    }
+
+    function renderRealLeafletMap(stops) {
+      const box = document.getElementById('realMapContainer');
+      if (typeof L === 'undefined' || !navigator.onLine) {
+        box.innerHTML = `<div style="padding:26px;text-align:center;color:var(--ink-soft);font-weight:700;">目前為離線模式，請切換回「🎨 方格手繪方位圖」檢視相對位置！</div>`;
+        return;
+      }
+      if (!leafletMap) {
+        leafletMap = L.map('realMapContainer', { zoomControl: true, scrollWheelZoom: false });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 18,
+          attribution: '&copy; OpenStreetMap'
+        }).addTo(leafletMap);
+        leafletLayerGroup = L.layerGroup().addTo(leafletMap);
+      }
+      leafletLayerGroup.clearLayers();
+      if (stops.length === 0) return;
+
+      const latlngs = [];
+      stops.forEach(s => {
+        latlngs.push([s.lat, s.lng]);
+        const bg = s.important ? '#D67469' : '#58875E';
+        const icon = L.divIcon({
+          className: 'custom-pin',
+          html: `<div style="width:28px;height:28px;border-radius:50%;background:${bg};color:#fff;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${s.num}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+        L.marker([s.lat, s.lng], { icon: icon })
+          .bindPopup(`<strong>${s.num}. ${escapeHtml(s.title)}</strong><br/>🕒 ${escapeHtml(s.time)}`)
+          .addTo(leafletLayerGroup);
+      });
+
+      if (latlngs.length >= 2) {
+        L.polyline(latlngs, { color: '#765FA3', weight: 4, dashArray: '8 6' }).addTo(leafletLayerGroup);
+        leafletMap.fitBounds(L.latLngBounds(latlngs), { padding: [36, 36] });
+      } else {
+        leafletMap.setView(latlngs[0], 14);
+      }
+      setTimeout(() => { try { leafletMap.invalidateSize(); } catch (e) {} }, 180);
+    }
+
+    function renderDayZtlCard() {
+      const card = document.getElementById('dayZtlCard');
+      const info = DAY_ZTL_PARKING[currentDayIndex];
+      if (!info) {
+        card.classList.add('hidden');
+        card.innerHTML = '';
+        return;
+      }
+      card.classList.remove('hidden');
+      card.innerHTML = `
+        <span class="washi-tape tape-sage">${escapeHtml(info.title)}</span>
+        <p class="sub-note" style="margin-top:2px;">${escapeHtml(info.note)}</p>
+        <div style="display:flex;flex-direction:column;gap:9px;">
+          ${info.spots.map(sp => `
+            <a class="big-btn btn-sage" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(sp.q)}">
+              ${escapeHtml(sp.label)}
+            </a>
+          `).join('')}
         </div>
       `;
     }
@@ -1513,37 +1971,38 @@
       const meta = DAYS_META[currentDayIndex] || DAYS_META[0];
       document.getElementById('currentDayHeader').textContent = `Day ${meta.idx}｜${meta.date}・${meta.city}`;
 
-      const items = (appData.itinerary || [])
-        .filter(i => Number(i.dayIndex) === Number(currentDayIndex))
-        .sort((a, b) => String(a.time).localeCompare(String(b.time)));
-
+      const items = getCurrentDayItems();
       if (items.length === 0) {
-        document.getElementById('dayTimelineContainer').innerHTML = `<p class="sub-note">這天還沒有行程項目，點右上角「➕ 新增當日行程」即可加入。</p>`;
-        return;
-      }
-
-      document.getElementById('dayTimelineContainer').innerHTML = items.map(it => {
-        const navHref = it.mapQuery
-          ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(it.mapQuery)}`
-          : '';
-        return `
-          <div class="timeline-item ${it.important ? 'important' : ''}">
-            <div class="tl-top">
-              <div class="tl-badges">
-                <span class="badge badge-time">🕒 ${escapeHtml(it.time)}</span>
-                <span class="badge badge-trans">${escapeHtml(it.transport)}</span>
-                ${it.important ? '<span class="badge badge-bell">🔔 重要提醒</span>' : ''}
+        document.getElementById('dayTimelineContainer').innerHTML = `<p class="sub-note">這天還沒有行程項目，點右上角「➕ 新增當日行程」即可加入並自動產出地圖。</p>`;
+      } else {
+        document.getElementById('dayTimelineContainer').innerHTML = items.map((it, idx) => {
+          const destTarget = (it.lat && it.lng) ? `${it.lat},${it.lng}` : (it.mapQuery || it.title);
+          const navHref = destTarget
+            ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destTarget)}`
+            : '';
+          return `
+            <div class="timeline-item ${it.important ? 'important' : ''}">
+              <div class="tl-top">
+                <div class="tl-badges">
+                  <span class="stop-num-dot">${idx + 1}</span>
+                  <span class="badge badge-time">🕒 ${escapeHtml(cleanTimeStr(it.time))}</span>
+                  <span class="badge badge-trans">${escapeHtml(it.transport)}</span>
+                  ${it.important ? '<span class="badge badge-bell">🔔 重要提醒</span>' : ''}
+                </div>
+              </div>
+              <div class="tl-title">${escapeHtml(it.title)}</div>
+              <div class="tl-detail">${escapeHtml(it.detail)}</div>
+              <div class="tl-actions">
+                ${navHref ? `<a class="big-btn btn-sage" target="_blank" rel="noopener" href="${navHref}">🗺️ 一鍵導航</a>` : ''}
+                <button class="big-btn btn-white" onclick="openItineraryModal('${escapeHtml(it.id)}')">✏️ 編輯／刪除</button>
               </div>
             </div>
-            <div class="tl-title">${escapeHtml(it.title)}</div>
-            <div class="tl-detail">${escapeHtml(it.detail)}</div>
-            <div class="tl-actions">
-              ${navHref ? `<a class="big-btn btn-sage" target="_blank" rel="noopener" href="${navHref}">🗺️ 一鍵導航</a>` : ''}
-              <button class="big-btn btn-white" onclick="openItineraryModal('${it.id}')">✏️ 編輯時間／提醒</button>
-            </div>
-          </div>
-        `;
-      }).join('');
+          `;
+        }).join('');
+      }
+
+      renderDayMap();
+      renderDayZtlCard();
     }
 
     function selectDay(idx) {
@@ -1552,11 +2011,11 @@
     }
 
     function renderBookings() {
-      const confirmed = (appData.bookings || []).filter(b => b.status.includes('已確認'));
-      const pending = (appData.bookings || []).filter(b => !b.status.includes('已確認'));
+      const confirmed = (appData.bookings || []).filter(b => String(b.status).includes('已確認'));
+      const pending = (appData.bookings || []).filter(b => !String(b.status).includes('已確認'));
 
       const renderCard = (b) => {
-        const isOk = b.status.includes('已確認');
+        const isOk = String(b.status).includes('已確認');
         const navHref = b.mapQuery ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(b.mapQuery)}` : '';
         return `
           <div class="timeline-item">
@@ -1570,24 +2029,31 @@
             <div class="tl-detail">${escapeHtml(b.detail)}${b.note ? '\n💡 ' + escapeHtml(b.note) : ''}</div>
             <div class="tl-actions">
               ${navHref ? `<a class="big-btn btn-sage" target="_blank" rel="noopener" href="${navHref}">🗺️ 導航位置</a>` : ''}
-              <button class="big-btn btn-white" onclick="openBookingEdit('${b.id}')">✏️ 更新狀態／代號</button>
+              <button class="big-btn btn-white" onclick="openBookingEdit('${escapeHtml(b.id)}')">✏️ 更新狀態／代號</button>
             </div>
           </div>
         `;
       };
 
-      document.getElementById('confirmedBookingsList').innerHTML = confirmed.map(renderCard).join('');
-      document.getElementById('pendingBookingsList').innerHTML = pending.map(renderCard).join('');
+      document.getElementById('confirmedBookingsList').innerHTML = confirmed.map(renderCard).join('') || '<p class="sub-note">連線同步後將顯示完整憑證。</p>';
+      document.getElementById('pendingBookingsList').innerHTML = pending.map(renderCard).join('') || '<p class="sub-note">連線同步後將顯示待預訂清單。</p>';
     }
 
     function renderChat() {
       const box = document.getElementById('chatStream');
       const list = appData.discussion || [];
       box.innerHTML = list.map(m => {
-        const isAi = String(m.sender).includes('喵') || String(m.sender).includes('特助');
+        const senderStr = String(m.sender || '');
+        const isSys = senderStr.includes('系統') || senderStr.includes('LINE');
+        const isAi = senderStr.includes('喵') || senderStr.includes('特助');
+        const cls = isSys ? 'sys' : (isAi ? 'meow' : 'family');
         let extraHtml = '';
         if (m.navUrl) {
-          extraHtml += `<div style="margin-top:10px;"><a class="big-btn btn-sage" target="_blank" rel="noopener" href="${escapeHtml(m.navUrl)}">🗺️ 一鍵開啟 Google Maps 導航</a></div>`;
+          let safeNav = String(m.navUrl);
+          if (safeNav.includes('Autogrill+OR+public+toilet')) {
+            safeNav = 'https://www.google.com/maps/dir/?api=1&destination=Autogrill+Chianti+Ovest+Bagno+a+Ripoli';
+          }
+          extraHtml += `<div style="margin-top:10px;"><a class="big-btn btn-sage" target="_blank" rel="noopener" href="${escapeHtml(safeNav)}">🗺️ 一鍵開啟 Google Maps 導航</a></div>`;
         }
         if (m.proposalJson) {
           try {
@@ -1596,12 +2062,12 @@
             extraHtml += `
               <div style="margin-top:10px;padding:12px;background:#FFFDF8;border:2px dashed #6B906E;border-radius:14px;">
                 <div style="font-weight:800;margin-bottom:8px;">📋 變更確認卡：${escapeHtml(p.summary || p.title || '行程更新')}</div>
-                <button class="big-btn btn-sage" onclick="approveAiProposal('${encoded}')">✅ 確認拍板寫入手冊</button>
+                <button class="big-btn btn-sage" onclick="approveChatProposal('${encoded}')">✅ 同意拍板（同步地圖・行事曆・雙母檔）</button>
               </div>`;
           } catch (e) {}
         }
         return `
-          <div class="chat-bubble ${isAi ? 'meow' : 'family'}">
+          <div class="chat-bubble ${cls}">
             <div class="chat-meta"><span>${escapeHtml(m.sender)}</span><span>${escapeHtml(m.time || '')}</span></div>
             <div>${escapeHtml(m.text)}</div>
             ${extraHtml}
@@ -1629,8 +2095,8 @@
       const totalEurEq = totalTwd / rateEur;
       document.getElementById('expenseSummaryBox').innerHTML = `
         <div class="timeline-item" style="background:var(--pastel-apricot);margin-bottom:10px;">
-          <div style="font-size:0.9rem;font-weight:700;">全團累計總額（折合歐元／台幣）</div>
-          <div style="font-size:1.45rem;font-weight:900;">€ ${totalEurEq.toFixed(2)} <span style="font-size:1rem;color:var(--ink-soft);">（約 NT$ ${Math.round(totalTwd).toLocaleString()}）</span></div>
+          <div style="font-size:0.88rem;font-weight:700;">全團累計總額（折合歐元／台幣）</div>
+          <div style="font-size:1.38rem;font-weight:900;">€ ${totalEurEq.toFixed(2)} <span style="font-size:0.96rem;color:var(--ink-soft);">（約 NT$ ${Math.round(totalTwd).toLocaleString()}）</span></div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;">
           <div class="timeline-item" style="margin:0;padding:10px;"><strong>Mo爸</strong><br/>NT$${Math.round(byPayer['Mo爸'] || 0).toLocaleString()}</div>
@@ -1656,11 +2122,11 @@
               <span class="badge badge-ok">${escapeHtml(e.payer)} 付款</span>
               ${e.taxFree ? '<span class="badge badge-bell">🧾 可退稅</span>' : ''}
             </div>
-            <button class="pill-btn-sm" style="min-height:36px;padding:4px 10px;" onclick="removeExpense('${e.id}')">🗑️</button>
+            <button class="pill-btn-sm" style="min-height:36px;padding:4px 10px;" onclick="removeExpense('${escapeHtml(e.id)}')">🗑️</button>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
-            <strong style="font-size:1.08rem;">${escapeHtml(e.title)}</strong>
-            <strong style="font-size:1.15rem;color:var(--accent-coral);">${escapeHtml(e.currency)} ${Number(e.amount).toFixed(2)}</strong>
+            <strong style="font-size:1.05rem;">${escapeHtml(e.title)}</strong>
+            <strong style="font-size:1.12rem;color:var(--accent-coral);">${escapeHtml(e.currency)} ${Number(e.amount).toFixed(2)}</strong>
           </div>
         </div>
       `).join('');
@@ -1677,11 +2143,11 @@
       const packList = list.filter(c => !String(c.group).includes('行前'));
 
       const renderRow = (c) => `
-        <div class="check-row ${c.done ? 'done' : ''}" onclick="toggleCheckItem('${c.id}')">
+        <div class="check-row ${c.done ? 'done' : ''}" onclick="toggleCheckItem('${escapeHtml(c.id)}')">
           <div class="check-box">${c.done ? '✓' : ''}</div>
-          <div style="flex:1;">
-            <div class="chk-title" style="font-weight:800;font-size:1.02rem;">${escapeHtml(c.title)}</div>
-            ${c.note ? `<div style="font-size:0.88rem;color:var(--ink-soft);margin-top:3px;">${escapeHtml(c.note)}</div>` : ''}
+          <div style="flex:1;min-width:0;">
+            <div class="chk-title" style="font-weight:800;font-size:1rem;">${escapeHtml(c.title)}</div>
+            ${c.note ? `<div style="font-size:0.86rem;color:var(--ink-soft);margin-top:3px;">${escapeHtml(c.note)}</div>` : ''}
           </div>
         </div>
       `;
@@ -1692,18 +2158,18 @@
 
     function renderEmergency() {
       const list = appData.emergency || [];
-      const official = list.filter(e => e.group.includes('外交部') || (e.group.includes('當地') && e.phone !== '112'));
-      const insurance = list.filter(e => e.group.includes('旅平險'));
-      const banks = list.filter(e => e.group.includes('信用卡'));
+      const official = list.filter(e => String(e.group).includes('外交部') || (String(e.group).includes('當地') && e.phone !== '112'));
+      const insurance = list.filter(e => String(e.group).includes('旅平險'));
+      const banks = list.filter(e => String(e.group).includes('信用卡'));
 
       const renderEmCard = (e, btnClass) => `
         <div class="timeline-item" style="margin-bottom:10px;">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-            <div style="font-weight:800;font-size:1.05rem;">${escapeHtml(e.title)}</div>
-            <button class="pill-btn-sm" style="min-height:38px;padding:4px 10px;" onclick="openEmergencyEdit('${e.id}')">✏️</button>
+            <div style="font-weight:800;font-size:1.02rem;">${escapeHtml(e.title)}</div>
+            <button class="pill-btn-sm" style="min-height:36px;padding:4px 10px;" onclick="openEmergencyEdit('${escapeHtml(e.id)}')">✏️</button>
           </div>
           ${e.note ? `<div class="sub-note" style="margin:6px 0 10px;">${escapeHtml(e.note)}</div>` : ''}
-          <a class="big-btn ${btnClass}" href="tel:${escapeHtml(e.phone.replace(/[^+\d]/g, ''))}">
+          <a class="big-btn ${btnClass}" href="tel:${escapeHtml(String(e.phone).replace(/[^+\d]/g, ''))}">
             📞 直撥 ${escapeHtml(e.phone)}
           </a>
         </div>
@@ -1729,6 +2195,7 @@
     function renderAll() {
       renderBookmarks();
       renderRoleUI();
+      renderGlobalProposals();
       renderToday();
       renderItinerary();
       renderBookings();
@@ -1814,26 +2281,29 @@
 
     function openItineraryModal(editId) {
       const modal = document.getElementById('itineraryModal');
+      const delBtn = document.getElementById('itDeleteBtn');
       if (editId) {
         const it = appData.itinerary.find(x => x.id === editId);
         if (!it) return;
-        document.getElementById('itModalHeading').textContent = '✏️ 編輯行程與提醒';
+        document.getElementById('itModalHeading').textContent = '✏️ 編輯／刪除行程';
         document.getElementById('itIdInput').value = it.id;
-        document.getElementById('itTimeInput').value = it.time;
+        document.getElementById('itTimeInput').value = cleanTimeStr(it.time);
         document.getElementById('itTransInput').value = it.transport;
         document.getElementById('itTitleInput').value = it.title;
         document.getElementById('itDetailInput').value = it.detail;
         document.getElementById('itMapInput').value = it.mapQuery || '';
         itImportantFlag = !!it.important;
+        delBtn.classList.remove('hidden');
       } else {
-        document.getElementById('itModalHeading').textContent = '➕ 新增 Day ' + currentDayIndex + ' 行程';
+        document.getElementById('itModalHeading').textContent = '➕ 新增 Day ' + currentDayIndex + ' 景點／餐廳';
         document.getElementById('itIdInput').value = '';
-        document.getElementById('itTimeInput').value = '10:00';
+        document.getElementById('itTimeInput').value = '12:30';
         document.getElementById('itTransInput').value = '步行';
         document.getElementById('itTitleInput').value = '';
         document.getElementById('itDetailInput').value = '';
         document.getElementById('itMapInput').value = '';
         itImportantFlag = false;
+        delBtn.classList.add('hidden');
       }
       document.getElementById('itImportantBox').textContent = itImportantFlag ? '✓' : '';
       modal.classList.add('open');
@@ -1853,17 +2323,22 @@
       if (!title) { alert('請填寫行程標題'); return; }
       const meta = DAYS_META[currentDayIndex] || DAYS_META[0];
       const existingId = document.getElementById('itIdInput').value;
+      const existingObj = existingId ? appData.itinerary.find(x => x.id === existingId) : null;
+      const newMapQ = document.getElementById('itMapInput').value.trim() || title;
+
       const item = {
         id: existingId || ('IT_' + Date.now()),
         dayIndex: currentDayIndex,
         dateLabel: meta.date,
         city: meta.city,
-        time: document.getElementById('itTimeInput').value.trim() || '09:00',
+        time: cleanTimeStr(document.getElementById('itTimeInput').value.trim() || '12:00'),
         transport: document.getElementById('itTransInput').value,
         title: title,
         detail: document.getElementById('itDetailInput').value.trim(),
         important: itImportantFlag,
-        mapQuery: document.getElementById('itMapInput').value.trim()
+        mapQuery: newMapQ,
+        lat: (existingObj && existingObj.mapQuery === newMapQ) ? (existingObj.lat || 0) : 0,
+        lng: (existingObj && existingObj.mapQuery === newMapQ) ? (existingObj.lng || 0) : 0
       };
       const idx = appData.itinerary.findIndex(x => x.id === item.id);
       if (idx >= 0) appData.itinerary[idx] = item;
@@ -1875,6 +2350,17 @@
       enqueueOp({ type: 'saveItinerary', payload: item });
     }
 
+    function deleteItineraryFromModal() {
+      const targetId = document.getElementById('itIdInput').value;
+      if (!targetId) return;
+      if (!confirm('確定刪除此站點嗎？將同步移除 Google 行事曆事件並立即重繪當日地圖！')) return;
+      appData.itinerary = appData.itinerary.filter(x => x.id !== targetId);
+      closeItineraryModal();
+      renderItinerary();
+      renderToday();
+      enqueueOp({ type: 'deleteItinerary', id: targetId });
+    }
+
     function openBookingEdit(id) {
       const b = appData.bookings.find(x => x.id === id);
       if (!b) return;
@@ -1882,7 +2368,7 @@
       document.getElementById('qeType').value = 'booking';
       document.getElementById('qeId').value = b.id;
       document.getElementById('qeStatusWrap').classList.remove('hidden');
-      document.getElementById('qeStatus').value = b.status.includes('已確認') ? '🟢 已確認' : '🟡 待預訂';
+      document.getElementById('qeStatus').value = String(b.status).includes('已確認') ? '🟢 已確認' : '🟡 待預訂';
       document.getElementById('qeLabel1').textContent = '飯店／租車／航班名稱';
       document.getElementById('qeField1').value = b.title;
       document.getElementById('qeLabel2').textContent = '正式訂位代號／確認單號';
@@ -1946,20 +2432,20 @@
       }
       const preview = document.getElementById('chatAttachmentPreview');
       preview.classList.remove('hidden');
-      preview.textContent = '📡 正在抓取手機目前 GPS 座標...';
+      preview.textContent = '📡 正在抓取手機目前 GPS 座標並查詢最近洗手間...';
 
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           pendingChatGps = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          preview.textContent = `📍 已附上定位 (${pendingChatGps.lat.toFixed(4)}, ${pendingChatGps.lng.toFixed(4)})`;
+          preview.textContent = `📍 已定位 (${pendingChatGps.lat.toFixed(4)}, ${pendingChatGps.lng.toFixed(4)})`;
           const inp = document.getElementById('chatInput');
           if (!inp.value.trim()) {
-            inp.value = '附近哪裡有乾淨廁所或休息站？請附上導航連結！';
+            inp.value = '附近哪裡有乾淨廁所或休息站？請直接給我一鍵導航！';
           }
           sendChatMessage();
         },
         () => {
-          preview.textContent = '⚠️ 無法取得定位，請確認 iPhone「設定 ➔ Safari ➔ 位置」已允許存取。';
+          preview.textContent = '⚠️ 無法取得定位，請確認 iPhone「設定 ➔ 隱私權與安全性 ➔ 定位服務 ➔ Safari 網站」已允許使用。';
         },
         { enableHighAccuracy: true, timeout: 10000 }
       );
@@ -1985,7 +2471,7 @@
           pendingChatImageBase64 = canvas.toDataURL('image/jpeg', 0.78);
           const preview = document.getElementById('chatAttachmentPreview');
           preview.classList.remove('hidden');
-          preview.textContent = `📷 已準備好照片（${file.name}），點下方送出即可請特助翻譯！`;
+          preview.textContent = `📷 已準備好照片（${file.name}），點下方「🚀 送出訊息」即可請特助翻譯！`;
         };
         img.src = ev.target.result;
       };
@@ -1996,13 +2482,13 @@
       const inp = document.getElementById('chatInput');
       const text = inp.value.trim();
       if (!text && !pendingChatImageBase64 && !pendingChatGps) {
-        alert('請先輸入問題、拍照或點選「📍 找附近廁所」喔！');
+        alert('請先輸入問題、拍照或點選「📍 找附近廁所導航」喔！');
         return;
       }
 
       const btn = document.getElementById('sendChatBtn');
       btn.disabled = true;
-      btn.textContent = `⏳ ${appConfig.role} 發問中，思考中...`;
+      btn.textContent = `⏳ ${appConfig.role} 發問中...`;
 
       const nowTime = new Date().toTimeString().slice(0, 5);
       const localUserText = (pendingChatImageBase64 ? '📷 [附圖] ' : '') + (text || '請幫忙看這張圖／定位');
@@ -2015,17 +2501,17 @@
       });
       renderChat();
 
-      if (!appConfig.gasUrl || !navigator.onLine) {
+      if (!appConfig.passcode || !navigator.onLine) {
         let localNav = '';
-        let replyMsg = '尚未綁定 Google 試算表後台網址（或目前離線中）。請點左上／右上角「⚙️ 連線設定」貼上 Apps Script 網址與密碼即可啟用 AI 對話與圖片翻譯！';
+        let replyMsg = '尚未輸入家庭通關密碼（密碼提示詞：公司統編）或目前離線中。';
         if (pendingChatGps) {
-          localNav = `https://www.google.com/maps/search/${encodeURIComponent('public toilet OR cafe bar OR autogrill')}/@${pendingChatGps.lat},${pendingChatGps.lng},16z`;
-          replyMsg = `已抓到即時座標 (${pendingChatGps.lat.toFixed(4)}, ${pendingChatGps.lng.toFixed(4)})！點下方按鈕直接開啟 Google Maps 搜尋身邊最近的洗手間／咖啡館：`;
+          localNav = `https://www.google.com/maps/search/?api=1&query=toilet+near+${pendingChatGps.lat.toFixed(5)},${pendingChatGps.lng.toFixed(5)}`;
+          replyMsg = `已抓到座標 (${pendingChatGps.lat.toFixed(4)}, ${pendingChatGps.lng.toFixed(4)})，點下方按鈕開啟 Google Maps 搜尋附近洗手間：`;
         }
         appData.discussion.push({
           id: 'LOCAL_M_' + Date.now(),
           time: nowTime,
-          sender: '特助',
+          sender: '喵特助🐾',
           text: replyMsg,
           navUrl: localNav
         });
@@ -2055,7 +2541,7 @@
           saveLocalState();
           renderAll();
         } else {
-          alert(json.error || '發送失敗');
+          alert((json && json.error) || '發送失敗');
         }
       } catch (e) {
         alert('網路連線不穩，請稍後再試');
@@ -2076,42 +2562,14 @@
       btn.textContent = '🚀 送出訊息';
     }
 
-    function applyDemoProposal() {
-      const target = appData.bookings.find(b => b.id === 'BK_HT3');
-      if (target) {
-        target.status = '🟢 已確認';
-        target.code = '萬豪確認號 #89341205（示範拍板）';
-        enqueueOp({ type: 'saveBooking', payload: target });
-        renderBookings();
-        renderToday();
-      }
-      document.getElementById('demoProposalDesc').textContent = '🎉 已成功拍板！切去「✈️ 機酒車憑證」分頁即可看到佛羅倫斯 AC Hotel 已移入「🟢 已確認」清單！';
-      document.getElementById('demoApproveBtn').textContent = '✅ 已拍板同步完成';
-      document.getElementById('demoApproveBtn').disabled = true;
-    }
-
-    function approveAiProposal(encodedJson) {
+    function approveChatProposal(encodedJson) {
       try {
-        const p = JSON.parse(decodeURIComponent(encodedJson));
-        const dayIdx = Number(p.dayIndex || 0);
-        const meta = DAYS_META[dayIdx] || DAYS_META[0];
-        const newItem = {
-          id: 'IT_' + Date.now(),
-          dayIndex: dayIdx,
-          dateLabel: meta.date,
-          city: meta.city,
-          time: p.time || '19:00',
-          transport: '步行',
-          title: p.title || p.summary || '討論室拍板新行程',
-          detail: p.detail || '由討論室確認卡一鍵寫入',
-          important: true,
-          mapQuery: p.mapQuery || ''
-        };
-        appData.itinerary.push(newItem);
-        enqueueOp({ type: 'saveItinerary', payload: newItem });
-        renderItinerary();
-        renderToday();
-        alert('✅ 已拍板寫入 Day ' + dayIdx + ' 行程表！');
+        const pObj = JSON.parse(decodeURIComponent(encodedJson));
+        syncWithCloud(true, 'resolveProposal', {
+          proposalId: '',
+          decision: 'APPROVE',
+          proposalObj: pObj
+        });
       } catch (e) {
         alert('解析確認卡失敗');
       }
@@ -2174,8 +2632,8 @@
                 <div style="font-size:0.84rem;color:var(--ink-soft);">已快取於本機 (${v.sizeKB} KB)・離線可開</div>
               </div>
               <div style="display:flex;gap:6px;">
-                <button class="pill-btn-sm" style="background:var(--pastel-sage);" onclick="openVaultFile('${v.id}')">📂 離線開啟</button>
-                <button class="pill-btn-sm" onclick="deleteVaultFile('${v.id}')">🗑️</button>
+                <button class="pill-btn-sm" style="background:var(--pastel-sage);" onclick="openVaultFile('${escapeHtml(v.id)}')">📂 離線開啟</button>
+                <button class="pill-btn-sm" onclick="deleteVaultFile('${escapeHtml(v.id)}')">🗑️</button>
               </div>
             </div>
           `).join('');
@@ -2219,8 +2677,8 @@
     }
 
     function openSettingsModal() {
-      document.getElementById('gasUrlInput').value = appConfig.gasUrl || '';
-      document.getElementById('passcodeInput').value = appConfig.passcode || '20270117';
+      document.getElementById('gasUrlInput').value = appConfig.gasUrl || DEFAULT_GAS_URL;
+      document.getElementById('passcodeInput').value = appConfig.passcode || '';
       renderRoleUI();
       document.getElementById('settingsModal').classList.add('open');
     }
@@ -2236,11 +2694,12 @@
     }
 
     function saveSettingsAndSync() {
-      appConfig.gasUrl = document.getElementById('gasUrlInput').value.trim();
+      const urlVal = document.getElementById('gasUrlInput').value.trim();
+      appConfig.gasUrl = urlVal || DEFAULT_GAS_URL;
       appConfig.passcode = document.getElementById('passcodeInput').value.trim();
       saveLocalState();
       closeSettingsModal();
-      if (appConfig.gasUrl && appConfig.passcode) {
+      if (appConfig.passcode) {
         syncWithCloud(true);
       }
     }
@@ -2253,17 +2712,15 @@
         .replace(/"/g, '&quot;');
     }
 
-    const LIVE_CACHE_NAME = 'eu2027-live-20261225-iconfix';
+    const LIVE_CACHE_NAME = 'eu2027-v301-map-duo';
     if ('caches' in window) {
       caches.keys().then(keys => {
-        keys.forEach(k => {
-          if (k !== LIVE_CACHE_NAME) caches.delete(k);
-        });
+        keys.forEach(k => { if (k !== LIVE_CACHE_NAME) caches.delete(k); });
       }).catch(() => {});
     }
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=1225', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw.js?v=301', { updateViaCache: 'none' })
           .then(reg => { reg.update(); })
           .catch(() => {});
       });
@@ -2273,14 +2730,14 @@
     updateViewportBadge();
     renderAll();
     renderOfflineVault();
-    if (appConfig.gasUrl && appConfig.passcode) {
+    if (appConfig.passcode) {
       if (navigator.onLine) syncWithCloud(false);
     } else {
       openSettingsModal();
     }
 
     setInterval(() => {
-      if (currentTab === 'chat' && appConfig.gasUrl && appConfig.passcode && navigator.onLine && offlineQueue.length === 0) {
+      if (currentTab === 'chat' && appConfig.passcode && navigator.onLine && offlineQueue.length === 0) {
         syncWithCloud(false);
       }
     }, 15000);

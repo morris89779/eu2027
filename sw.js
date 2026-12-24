@@ -1,4 +1,4 @@
-const CACHE_NAME = 'eu2027-live-20261225-iconfix';
+const CACHE_NAME = 'eu2027-v301-map-duo';
 const ASSETS = [
   './',
   './index.html',
@@ -24,7 +24,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
-  if (req.url.includes('script.google.com') || req.url.includes('googleusercontent.com')) {
+  if (
+    req.url.includes('script.google.com') ||
+    req.url.includes('googleusercontent.com') ||
+    req.url.includes('tile.openstreetmap.org') ||
+    req.url.includes('unpkg.com')
+  ) {
     return;
   }
   event.respondWith(
