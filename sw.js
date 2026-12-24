@@ -1,17 +1,15 @@
-const CACHE_NAME = 'europe-handbook-v2';
+const CACHE_NAME = 'eu2027-live-20261224-clean';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon.svg',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+  './icon.svg'
 ];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS).catch(() => {}))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
   );
 });
 
@@ -23,6 +21,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// 連線時永遠優先抓最新網頁 (Network-First)，斷網／飛航模式才退回離線快取，徹底根除舊版快取卡死問題
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -30,15 +29,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const fetchPromise = fetch(req).then((networkRes) => {
+    fetch(req, { cache: 'no-store' })
+      .then((networkRes) => {
         if (networkRes && networkRes.status === 200) {
           const clone = networkRes.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
         }
         return networkRes;
-      }).catch(() => cached);
-      return cached || fetchPromise;
-    })
+      })
+      .catch(() =>
+        caches.match(req, { ignoreSearch: true }).then((cached) => cached || caches.match('./index.html'))
+      )
   );
 });
