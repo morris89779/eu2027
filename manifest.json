@@ -1,0 +1,18 @@
+{
+  "name": "2027 歐洲家庭旅遊手帳 V2",
+  "short_name": "歐洲手帳🐾",
+  "description": "Mo爸・Kelly媽・Peggy 17天歐洲自駕與雙超跑旅遊手冊（含自動更新路線地圖）",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF6EE",
+  "theme_color": "#FAF6EE",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
