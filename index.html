@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-title" content="歐洲手帳" />
   <meta name="theme-color" content="#FAF6EE" />
   <title>2027 歐洲家庭旅遊手帳（正式連線版）</title>
-  <link rel="manifest" href="manifest.json?v=1224" />
-  <link rel="icon" href="apple-touch-icon.png?v=1" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="icon.svg?v=1224" />
+  <link rel="manifest" href="manifest.json?v=1225" />
+  <link rel="icon" href="apple-touch-icon.png?v=1225" type="image/png" sizes="180x180" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1225" sizes="180x180" />
   <style>
     :root {
       --bg-paper: #FAF6EE;
@@ -689,7 +689,6 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- 左側直立書籤欄 (iPhone Duo 橫向展開自動出現) -->
     <aside class="side-nav">
       <div class="side-brand">
         📒 歐洲旅遊手帳 <span class="ver-tag">正式版 12/24</span>
@@ -705,7 +704,6 @@
       <div class="side-bookmarks" id="sideBookmarks"></div>
     </aside>
 
-    <!-- 頂部狀態列與橫向色塊書籤 -->
     <header class="top-header">
       <div class="header-row">
         <div class="brand-title">
@@ -723,9 +721,7 @@
       <nav class="top-bookmarks" id="topBookmarks"></nav>
     </header>
 
-    <!-- 主內容舞台 -->
     <main class="main-stage">
-      <!-- 1. 今日戰情＆主動提醒 -->
       <section id="tab-today" class="tab-panel">
         <div class="duo-spread">
           <div class="duo-col">
@@ -772,7 +768,6 @@
         </div>
       </section>
 
-      <!-- 2. 每日行程＆自駕導航 -->
       <section id="tab-itinerary" class="tab-panel hidden">
         <div class="day-scroller" id="dayScroller"></div>
         <div class="duo-spread">
@@ -818,7 +813,6 @@
         </div>
       </section>
 
-      <!-- 3. 機酒車＆離線憑證庫 -->
       <section id="tab-bookings" class="tab-panel hidden">
         <div class="duo-spread">
           <div class="duo-col">
@@ -853,7 +847,6 @@
         </div>
       </section>
 
-      <!-- 4. 討論室（三人共用 AI 跳板） -->
       <section id="tab-chat" class="tab-panel hidden">
         <div class="duo-spread">
           <div class="duo-col">
@@ -901,7 +894,6 @@
         </div>
       </section>
 
-      <!-- 5. 記帳＆退稅追蹤 -->
       <section id="tab-expenses" class="tab-panel hidden">
         <div class="duo-spread">
           <div class="duo-col">
@@ -977,7 +969,6 @@
         </div>
       </section>
 
-      <!-- 6. 行前＆行李清單 -->
       <section id="tab-checklist" class="tab-panel hidden">
         <div class="paper-card tone-sage" style="margin-bottom:16px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -1011,7 +1002,6 @@
         </div>
       </section>
 
-      <!-- 7. 緊急救難專頁 -->
       <section id="tab-emergency" class="tab-panel hidden">
         <div class="duo-spread">
           <div class="duo-col">
@@ -1045,7 +1035,6 @@
       </section>
     </main>
 
-    <!-- 底部大按鈕導覽列 -->
     <nav class="bottom-dock" id="bottomDock">
       <button class="dock-btn active" data-tab="today" onclick="switchTab('today')">
         <span class="ico">🏠</span><span>今日</span>
@@ -1065,7 +1054,6 @@
     </nav>
   </div>
 
-  <!-- 身分切換與雲端通關密碼設定 Modal -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal-box">
       <h2 class="card-title">🔐 家人身分 ＆ 雲端後台綁定</h2>
@@ -1095,7 +1083,6 @@
     </div>
   </div>
 
-  <!-- 新增／編輯行程 Modal -->
   <div class="modal-backdrop" id="itineraryModal">
     <div class="modal-box">
       <h2 class="card-title" id="itModalHeading">✏️ 編輯／新增行程</h2>
@@ -1144,7 +1131,6 @@
     </div>
   </div>
 
-  <!-- 編輯機酒車狀態／緊急電話共用簡易 Modal -->
   <div class="modal-backdrop" id="quickEditModal">
     <div class="modal-box">
       <h2 class="card-title" id="qeHeading">✏️ 更新資料</h2>
@@ -1176,7 +1162,6 @@
     </div>
   </div>
 
-  <!-- 離線憑證本機檢視器 Modal -->
   <div class="modal-backdrop" id="voucherViewerModal">
     <div class="modal-box" style="max-width:760px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
@@ -2268,8 +2253,7 @@
         .replace(/"/g, '&quot;');
     }
 
-    // 主動清除所有舊版 Service Worker 快取並註冊 Network-First 新版
-    const LIVE_CACHE_NAME = 'eu2027-live-20261224-clean';
+    const LIVE_CACHE_NAME = 'eu2027-live-20261225-iconfix';
     if ('caches' in window) {
       caches.keys().then(keys => {
         keys.forEach(k => {
@@ -2279,7 +2263,7 @@
     }
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=1224', { updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw.js?v=1225', { updateViaCache: 'none' })
           .then(reg => { reg.update(); })
           .catch(() => {});
       });

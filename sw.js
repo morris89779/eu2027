@@ -1,9 +1,9 @@
-const CACHE_NAME = 'eu2027-live-20261224-clean';
+const CACHE_NAME = 'eu2027-live-20261225-iconfix';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon.svg'
+  './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -21,7 +21,6 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// 連線時永遠優先抓最新網頁 (Network-First)，斷網／飛航模式才退回離線快取，徹底根除舊版快取卡死問題
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
