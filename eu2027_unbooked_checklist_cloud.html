@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2027 布達佩斯＋義大利｜待訂採購總表（雲端自動同步版）</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-alt: #f8fafc;
+    --border: #cbd5e1;
+    --border-dark: #94a3b8;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --link: #1d4ed8;
+    --urgent-bg: #fef2f2;
+    --urgent-text: #b91c1c;
+    --soon-bg: #fffbeb;
+    --soon-text: #b45309;
+    --later-bg: #f0fdf4;
+    --later-text: #15803d;
+    --done-bg: #f1f5f9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0 16px 60px 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--text);
+    background: var(--bg);
+  }
+  .sticky-bar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #ffffff;
+    border-bottom: 2px solid var(--border-dark);
+    padding: 10px 0;
+    margin-bottom: 14px;
+  }
+  .bar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .title-wrap h1 {
+    font-size: 19px;
+    margin: 0;
+  }
+  .progress-stat {
+    font-weight: 700;
+    font-size: 15px;
+    color: #0f172a;
+    background: #e2e8f0;
+    padding: 5px 10px;
+    border-radius: 4px;
+  }
+  .sync-pill {
+    font-size: 14px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border-dark);
+    cursor: pointer;
+    user-select: none;
+  }
+  .sync-ok { background: #dcfce7; color: #166534; border-color: #86efac; }
+  .sync-busy { background: #fef9c3; color: #854d0e; border-color: #fde047; }
+  .sync-local { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+  .sync-err { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  button {
+    font-size: 14px;
+    padding: 6px 10px;
+    border: 1px solid var(--border-dark);
+    background: #f8fafc;
+    color: var(--text);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  button:hover { background: #e2e8f0; }
+  button.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  button.btn-primary {
+    background: #1d4ed8;
+    color: #ffffff;
+    border-color: #1e40af;
+    font-weight: 600;
+  }
+  button.btn-primary:hover { background: #1e40af; }
+
+  .cloud-auth-panel {
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: #eff6ff;
+    border: 1px solid #93c5fd;
+    border-radius: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+  }
+  .cloud-auth-panel.collapsed {
+    display: none;
+  }
+  .cloud-auth-panel input, .cloud-auth-panel select {
+    font-size: 16px;
+    padding: 5px 8px;
+    border: 1px solid var(--border-dark);
+    border-radius: 4px;
+    background: #fff;
+  }
+  .gas-adv-wrap {
+    width: 100%;
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .gas-adv-wrap input {
+    width: 100%;
+    max-width: 680px;
+    font-size: 14px;
+    margin-top: 4px;
+  }
+
+  .nav-links {
+    margin-top: 8px;
+    font-size: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .nav-links a {
+    color: var(--link);
+    text-decoration: none;
+  }
+  .nav-links a:hover { text-decoration: underline; }
+
+  .summary-box {
+    background: var(--bg-alt);
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    margin-bottom: 20px;
+    font-size: 15px;
+  }
+  .summary-box summary {
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .summary-box ul {
+    margin: 8px 0 0 0;
+    padding-left: 20px;
+  }
+
+  h2 {
+    font-size: 19px;
+    margin: 28px 0 10px 0;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #334155;
+  }
+  .section-note {
+    font-size: 15px;
+    color: var(--text-muted);
+    margin: 0 0 10px 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 18px;
+    table-layout: auto;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 10px;
+    vertical-align: top;
+    text-align: left;
+  }
+  th {
+    background: #e2e8f0;
+    font-weight: 700;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  tr:nth-child(even) { background: var(--bg-alt); }
+  tr.is-done {
+    background: var(--done-bg) !important;
+    color: #64748b;
+  }
+  tr.is-done .item-title {
+    text-decoration: line-through;
+  }
+  tr.hidden-row {
+    display: none;
+  }
+
+  .chk-cell {
+    width: 72px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .chk-cell input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    cursor: pointer;
+    accent-color: #15803d;
+  }
+  .chk-label {
+    display: block;
+    font-size: 13px;
+    margin-top: 2px;
+    font-weight: 600;
+  }
+
+  .date-use {
+    font-weight: 700;
+    display: block;
+    margin-bottom: 6px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 3px;
+    border: 1px solid transparent;
+  }
+  .badge-urgent { background: var(--urgent-bg); color: var(--urgent-text); border-color: #fecaca; }
+  .badge-soon { background: var(--soon-bg); color: var(--soon-text); border-color: #fde68a; }
+  .badge-later { background: var(--later-bg); color: var(--later-text); border-color: #bbf7d0; }
+
+  .item-title {
+    font-weight: 700;
+    font-size: 16px;
+    margin-bottom: 4px;
+  }
+  .links-bar {
+    margin: 5px 0 6px 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ext-link {
+    display: inline-block;
+    font-size: 14px;
+    color: var(--link);
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    padding: 3px 8px;
+    border-radius: 3px;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .ext-link:hover {
+    background: #dbeafe;
+    text-decoration: underline;
+  }
+  .reason-list {
+    margin: 4px 0 0 0;
+    padding-left: 18px;
+    font-size: 15px;
+  }
+  .reason-list li { margin-bottom: 3px; }
+  .alt-block {
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .alt-block:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .memo-cell {
+    min-width: 200px;
+  }
+  /* font-size 16px prevents iOS Safari auto-zoom on focus */
+  .memo-input {
+    width: 100%;
+    font-size: 16px;
+    padding: 7px 8px;
+    border: 1px solid var(--border-dark);
+    border-radius: 3px;
+    margin-bottom: 4px;
+    font-family: inherit;
+    background: #fff;
+  }
+  .memo-select {
+    width: 100%;
+    font-size: 16px;
+    padding: 6px 6px;
+    border: 1px solid var(--border-dark);
+    border-radius: 3px;
+    margin-bottom: 6px;
+    background: #fff;
+  }
+  .meta-stamp {
+    font-size: 12px;
+    color: #64748b;
+    min-height: 16px;
+  }
+
+  .notice-box {
+    border: 1px solid var(--border-dark);
+    background: #fff;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+  }
+  .notice-box h3 {
+    margin: 0 0 8px 0;
+    font-size: 17px;
+  }
+  .notice-box ol {
+    margin: 0;
+    padding-left: 20px;
+  }
+  .notice-box li {
+    margin-bottom: 6px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 4px;
+    font-size: 14px;
+    display: none;
+    z-index: 999;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+  }
+
+  @media (max-width: 900px) {
+    table, thead, tbody, th, td, tr { display: block; }
+    thead tr { display: none; }
+    tr {
+      border: 1px solid var(--border-dark);
+      margin-bottom: 12px;
+      padding: 6px;
+      border-radius: 4px;
+    }
+    td {
+      border: none;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 8px 6px;
+    }
+    td:last-child { border-bottom: none; }
+    .chk-cell {
+      width: auto;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="sticky-bar">
+  <div class="bar-row">
+    <div class="title-wrap">
+      <h1>2027 布達佩斯＋義大利｜待訂採購總表（雲端跨裝置同步版）</h1>
+    </div>
+    <div class="controls">
+      <span class="progress-stat" id="progressStat">已完成 0 / 39 項</span>
+      <span class="sync-pill sync-local" id="syncPill" onclick="syncFromCloud(true)" title="點擊立即與 Google 試算表同步">⚪ 未設密碼（僅存本機）</span>
+      <button type="button" onclick="toggleAuthPanel()" id="btnAuthToggle">🔑 成員／統編設定</button>
+      <button type="button" class="filter-btn active" data-filter="all" onclick="setFilter('all')">全部</button>
+      <button type="button" class="filter-btn" data-filter="todo" onclick="setFilter('todo')">未完成</button>
+      <button type="button" class="filter-btn" data-filter="done" onclick="setFilter('done')">已訂妥</button>
+      <button type="button" onclick="copyDoneSummary()" title="複製目前已勾選與填入的訂單編號，方便貼回 Gemini 更新母檔">📋 複製已訂貼回 Gemini</button>
+      <button type="button" onclick="exportBackup()">💾 匯出</button>
+      <button type="button" onclick="document.getElementById('importFile').click()">📂 匯入</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
+    </div>
+  </div>
+
+  <!-- 雲端連線與統編密碼設定列（預設若尚未輸入密碼會自動展開；輸入一次後自動記住並收合） -->
+  <div class="cloud-auth-panel" id="authPanel">
+    <label for="selMember"><strong>操作成員：</strong></label>
+    <select id="selMember">
+      <option value="Mo爸">Mo爸</option>
+      <option value="Kelly媽">Kelly媽</option>
+      <option value="Peggy">Peggy</option>
+    </select>
+    <label for="inpPasscode"><strong>通關密碼（提示：公司統編）：</strong></label>
+    <input type="password" id="inpPasscode" placeholder="輸入與旅遊手帳相同之統編" autocomplete="off" style="width:210px;" onkeydown="if(event.key==='Enter') saveAuthAndSync()">
+    <button type="button" class="btn-primary" onclick="saveAuthAndSync()">連線並同步雲端</button>
+    <button type="button" onclick="pushAllLocalToCloud()" title="將目前這個瀏覽器上的所有本機勾選與訂單號強制寫入雲端試算表">⬆️ 將本機進度全數上傳雲端</button>
+    <details class="gas-adv-wrap">
+      <summary style="cursor:pointer;">進階：檢視或更換 Google Apps Script 後台網址（已預設綁定手帳後台）</summary>
+      <input type="url" id="inpGasUrl" placeholder="https://script.google.com/macros/s/.../exec">
+    </details>
+  </div>
+
+  <div class="nav-links">
+    <span>快速跳轉：</span>
+    <a href="#sec-hotels">1. 六城住宿飯店 (6)</a>
+    <a href="#sec-car">2. 跨城自駕租車與注意事項 (1)</a>
+    <a href="#sec-transport">3. 火車／高鐵／巴士／船票 (5)</a>
+    <a href="#sec-tickets">4. 必搶預約門票 (9)</a>
+    <a href="#sec-dining">5. 必訂位熱門餐廳 (5)</a>
+    <a href="#sec-optional">6. 選配與彈性門票 (8)</a>
+    <a href="#sec-pretrip">7. 機接預約・國際駕照・廉航報到 (5)</a>
+  </div>
+</div>
+
+<details class="summary-box">
+  <summary>✅ 已完成開票／購票項目（共 4 項，已從下方待訂清單排除，避免重複下單）</summary>
+  <ul>
+    <li><strong>中華航空台北 ⇄ 維也納來回商務艙</strong>：2027/01/17 23:35 CI 063 去、2027/02/02 11:00 CI 064 回｜訂位代號：<code>59WN2I</code>（Mo爸＋Peggy）、<code>DTUVQJ</code>（Kelly媽）</li>
+    <li><strong>Ryanair 布達佩斯 BUD ➔ 羅馬 CIA</strong>：2027/01/20 (三) 19:20–21:00 FR 6515｜訂位代號：<code>T474YC</code>（座位 19D / 19E / 19F，仍須於起飛前完成線上報到，已列於第 7 區提醒）</li>
+    <li><strong>easyJet 米蘭利納特 LIN ➔ 維也納 VIE</strong>：2027/02/01 (一) 13:25–14:50 EJU5445｜訂位代號：<code>KDWQDKK</code>（2027/01/02 開放免費線上報到，已列於第 7 區提醒）</li>
+    <li><strong>羅馬競技場頂層閣樓聯票（Full Experience - Attico）</strong>：2027/01/21 (四) 09:00 場（08:45 Valadier 入口安檢）｜訂單：<code>OCO5245895</code>｜群組：<code>GPCOWQE4ZXBEPZ2A</code></li>
+    <li><em>註：米蘭《最後的晚餐》導覽團已確認取消不排入。輸入一次「公司統編」通關密碼後，勾選與訂單代號會同時寫入本機與 Google 試算表 <code>PurchaseChecklist</code> 分頁，跨 Mac 與 iPhone 自動同步。</em></li>
+  </ul>
+</details>
+
+<!-- ==================== 1. 六城住宿飯店 ==================== -->
+<h2 id="sec-hotels">一、 六城尚未訂房清單（共 6 站 15 晚｜含萬豪白金策略 ＆ 同級替代飯店）</h2>
+<p class="section-note">
+  <strong>萬豪旅享家白金卡（Mo爸 現有 129,322 點）配置原則：</strong>2027/01 入住全數計入 2027 新年度保級有效房晚，享雙人免費早餐／酒廊禮遇（第 3 位成人依各館加價或贈送）。建議將點數優先用於單價高且支援三人房的<strong>米蘭 Duo Milan（3 晚約 9.5–12 萬點）</strong>或<strong>布達佩斯 Marriott（2 晚約 6.5–7.5 萬點）</strong>；佛羅倫斯 AC、梅斯特雷福朋與維也納機場 Moxy 現金價親民，直接付現賺房晚。訂房人數請務必設為<strong>「3 位成人（3 Adults）」</strong>。
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>狀態</th>
+      <th>實際入住／退房時段 ＆ 建議下單期限</th>
+      <th>城市／天數／選址條件</th>
+      <th>首選推薦飯店（Google Maps ＋ 官網／訂房連結 ＆ 推薦原因）</th>
+      <th>替代飯店選擇（Google Maps ＋ 官網／訂房連結 ＆ 推薦原因）</th>
+      <th>選定飯店 ＆ 訂單代號／備註</th>
+    </tr>
+  </thead>
+  <tbody>
+    <!-- H1 Budapest -->
+    <tr data-id="H1">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('H1', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">入住：2027/01/18 (一) 15:00（11:30 先寄行李）<br>退房：2027/01/20 (三) 09:30（寄行李至 16:00）</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31 前訂妥</span>
+      </td>
+      <td>
+        <strong>布達佩斯（2 晚）</strong><br>
+        佩斯第 5 區多瑙河畔／瓦茨街平路圈（有電梯、免推石板坡）
+      </td>
+      <td>
+        <div class="item-title">★ 首選：Budapest Marriott Hotel（布達佩斯萬豪酒店）</div>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Budapest+Marriott+Hotel" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+          <a class="ext-link" href="https://www.marriott.com/en-us/hotels/budhu-budapest-marriott-hotel/overview/" target="_blank" rel="noopener noreferrer">🌐 萬豪官網訂房</a>
+        </div>
+        <ul class="reason-list">
+          <li><strong>全館河景＋白金行政酒廊</strong>：所有客房皆正對多瑙河與布達城堡夜景；Mo爸 白金卡享 M Club 酒廊與早餐禮遇，累積 2 晚有效房晚。</li>
+          <li><strong>三人房支援</strong>：可訂 Deluxe Guest Room (2 Doubles / King + Sofa bed，確認支援 3 大人入住)，門口即是 2 號電車站，步行至瓦茨街與聖伊什特萬聖殿皆平路。</li>
+        </ul>
+      </td>
+      <td>
+        <div class="alt-block">
+          <div class="item-title">替代 A：Mercure Budapest City Center（市中心美居酒店）</div>
+          <div class="links-bar">
+            <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Mercure+Budapest+City+Center" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+            <a class="ext-link" href="https://all.accor.com/hotel/6565/index.en.shtml" target="_blank" rel="noopener noreferrer">🌐 雅高官網訂房</a>
+          </div>
+          <ul class="reason-list">
+            <li>位於第 5 區瓦茨街（Váci utca）正核心步行街，下樓即餐廳與伴手禮店，設有現代電梯與 Privilege 三人房／家庭房，現金房價通常比河畔五星親民。</li>
+          </ul>
+        </div>
+        <div class="alt-block">
+          <div class="item-title">替代 B：Adina Apartment Hotel Budapest（阿迪娜公寓式酒店）</div>
+          <div class="links-bar">
+            <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Adina+Apartment+Hotel+Budapest" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+            <a class="ext-link" href="https://www.adinahotels.com/en/apartments/budapest/" target="_blank" rel="noopener noreferrer">🌐 飯店官網訂房</a>
+          </div>
+          <ul class="reason-list">
+            <li>一臥室／兩臥室公寓房型空間極大（攤開 3 咖 29 吋行李箱毫無壓力），房內附洗烘衣機與小廚房。</li>
+          </ul>
+        </div>
+      </td>
+      <td class="memo-cell">
+        <select class="memo-select" data-field="choice" onchange="saveFieldImmediate('H1', 'choice', this.value)">
+          <option value="">-- 選擇下單飯店 --</option>
+          <option value="Budapest Marriott Hotel">首選：Budapest Marriott</option>
+          <option value="Mercure Budapest City Center">替代A：Mercure City Center</option>
+          <option value="Adina Apartment Hotel Budapest">替代B：Adina Apartment</option>
+          <option value="其他">其他（填於下方）</option>
+        </select>
+        <input type="text" class="memo-input" placeholder="填入訂單代號／點數或房價" data-field="memo" oninput="saveFieldDebounced('H1', 'memo', this.value)" onblur="flushItemSync('H1')">
+        <div class="meta-stamp" data-meta="H1"></div>
+      </td>
+    </tr>
+
+    <!-- H2 Rome -->
+    <tr data-id="H2">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('H2', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">入住：2027/01/20 (三) 21:45（晚班機抵達）<br>退房：2027/01/24 (日) 08:00（步行去取車）</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31 前訂妥</span>
+      </td>
+      <td>
+        <strong>羅馬（4 晚）</strong><br>
+        歌劇院／Termini 北側安全街區（有電梯、支援三人房、步行 6–8 分鐘到車站取車點）
+      </td>
+      <td>
+        <div class="item-title">★ 首選：iQ Hotel Roma（羅馬 iQ 四星設計酒店）</div>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=iQ+Hotel+Roma" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+          <a class="ext-link" href="https://www.iqhotelroma.it/en/" target="_blank" rel="noopener noreferrer">🌐 飯店官網訂房</a>
+        </div>
+        <ul class="reason-list">
+          <li><strong>治安極佳＋館內自助洗烘衣</strong>：正對羅馬歌劇院（警察巡邏密集，避開車站南側雜亂街區），館內自備投幣式洗衣／烘衣機（完美對應 1/22 晚間第 1 次洗衣行程）。</li>
+          <li><strong>標準三人房＋取車順路</strong>：提供 Comfort Triple Room（約 26㎡ 真三人房，現代大電梯），1/24 早上推行李步行約 7 分鐘直達 Termini 租車大樓。</li>
+        </ul>
+      </td>
+      <td>
+        <div class="alt-block">
+          <div class="item-title">替代 A：UNAHOTELS Decò Roma（羅馬德可烏納四星酒店）</div>
+          <div class="links-bar">
+            <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=UNAHOTELS+Deco+Roma" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+            <a class="ext-link" href="https://www.gruppouna.it/en/unahotels/unahotels-deco-roma" target="_blank" rel="noopener noreferrer">🌐 飯店官網訂房</a>
+          </div>
+          <ul class="reason-list">
+            <li>位於歌劇院與 Termini 北側安全街廓（Via Giovanni Amendola），Art Déco 典雅裝潢、房間坪數寬敞、雙電梯大廳氣派，支援 Superior Triple 三人房，離租車中心步行僅 4 分鐘。</li>
+          </ul>
+        </div>
+        <div class="alt-block">
+          <div class="item-title">替代 B：Best Western Plus Hotel Universo（宇宙最佳西方 Plus 四星酒店）</div>
+          <div class="links-bar">
+            <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Best+Western+Plus+Hotel+Universo+Rome" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+            <a class="ext-link" href="https://www.hoteluniverso.com/en/" target="_blank" rel="noopener noreferrer">🌐 飯店官網訂房</a>
+          </div>
+          <ul class="reason-list">
+            <li>就在歌劇院旁（離 iQ Hotel 僅隔一個街口），國際連鎖四星標準、治安好、大型電梯充足，提供寬敞的三人房與家庭房，隔音與早餐評價穩定。</li>
+          </ul>
+        </div>
+      </td>
+      <td class="memo-cell">
+        <select class="memo-select" data-field="choice" onchange="saveFieldImmediate('H2', 'choice', this.value)">
+          <option value="">-- 選擇下單飯店 --</option>
+          <option value="iQ Hotel Roma">首選：iQ Hotel Roma</option>
+          <option value="UNAHOTELS Decò Roma">替代A：UNAHOTELS Decò</option>
+          <option value="Best Western Plus Hotel Universo">替代B：BW Plus Universo</option>
+          <option value="其他">其他（填於下方）</option>
+        </select>
+        <input type="text" class="memo-input" placeholder="填入訂單代號／房價備註" data-field="memo" oninput="saveFieldDebounced('H2', 'memo', this.value)" onblur="flushItemSync('H2')">
+        <div class="meta-stamp" data-meta="H2"></div>
+      </td>
+    </tr>
+
+    <!-- H3 Florence -->
+    <tr data-id="H3">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('H3', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">入住：2027/01/24 (日) 19:00（自駕直入車庫）<br>退房：2027/01/27 (三) 08:15（開車赴法拉利）</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31 前訂妥</span>
+      </td>
+      <td>
+        <strong>佛羅倫斯（3 晚）</strong><br>
+        嚴格位於 ZTL 禁行區外圍＋好停車＋可搭電車或步行進老城
+      </td>
+      <td>
+        <div class="item-title">★ 首選：AC Hotel Firenze by Marriott（佛羅倫斯萬豪 AC 酒店）</div>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=AC+Hotel+Firenze" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+          <a class="ext-link" href="https://www.marriott.com/en-us/hotels/flrac-ac-hotel-firenze/overview/" target="_blank" rel="noopener noreferrer">🌐 萬豪官網訂房</a>
+        </div>
+        <ul class="reason-list">
+          <li><strong>100% 避開 ZTL 罰單＋自有地下車庫</strong>：位於 Porta al Prato 大道，完全不擦邊老城 ZTL 攝影機；飯店正下方即自有地下停車場（約 €18–20/晚），電梯直通客房搬 3 大箱最省力。</li>
+          <li><strong>萬豪房晚＋交通便利</strong>：冬季現金價親民適合直接付現賺 3 晚保級房晚；門口搭 T2 輕軌 2 站即達 SMN 中央車站，步行旁即有 Wash & Dry 自助洗衣店（對應 1/26 洗衣）。支援 Triple / Twin + Sofa bed 三人房。</li>
+        </ul>
+      </td>
+      <td>
+        <div class="alt-block">
+          <div class="item-title">替代 A：Hotel Ambasciatori Firenze（佛羅倫斯大使四星酒店）</div>
+          <div class="links-bar">
+            <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Hotel+Ambasciatori+Firenze" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+            <a class="ext-link" href="https://www.hotelambasciatori.net/en/" target="_blank" rel="noopener noreferrer">🌐 飯店官網訂房</a>
+          </div>
+          <ul class="reason-list">
+            <li>正對 SMN 中央車站西側出口，走路進老城三館與丁骨牛排餐廳極近，設有大型真三人房與四人家庭房；開車須停車站地下公共車庫（Parcheggio Stazione SMN，在 ZTL 線外但進出須嚴格走車站外環車道，停車費約 €35–40/晚）。</li>
+          </ul>
+        </div>
+        <div class="alt-block">
+          <div class="item-title">替代 B：NH Firenze（佛羅倫斯 NH 四星酒店）</div>
+          <div class="links-bar">
+            <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=NH+Firenze" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+            <a class="ext-link" href="https://www.nh-hotels.com/en/hotel/nh-firenze" target="_blank" rel="noopener noreferrer">🌐 飯店官網訂房</a>
+          </div>
+          <ul class="reason-list">
+            <li>同樣位於 Porta al Prato ZTL 禁行區外（與 AC Hotel 同一安全區塊），車道寬敞好停外部/特約車庫，房間寬敞且支援三人房。</li>
+          </ul>
+        </div>
+      </td>
+      <td class="memo-cell">
+        <select class="memo-select" data-field="choice" onchange="saveFieldImmediate('H3', 'choice', this.value)">
+          <option value="">-- 選擇下單飯店 --</option>
+          <option value="AC Hotel Firenze">首選：AC Hotel Firenze</option>
+          <option value="Hotel Ambasciatori Firenze">替代A：Hotel Ambasciatori</option>
+          <option value="NH Firenze">替代B：NH Firenze</option>
+          <option value="其他">其他（填於下方）</option>
+        </select>
+        <input type="text" class="memo-input" placeholder="填入訂單代號／房價備註" data-field="memo" oninput="saveFieldDebounced('H3', 'memo', this.value)" onblur="flushItemSync('H3')">
+        <div class="meta-stamp" data-meta="H3"></div>
+      </td>
+    </tr>
+
+    <!-- H4 Venice Mestre -->
+    <tr data-id="H4">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('H4', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">入住：2027/01/27 (三) 18:15（梅斯特雷還車後）<br>退房：2027/01/29 (五) 08:15（搭高鐵赴維洛納）</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31 前訂妥（嘉年華檔期）</span>
+      </td>
+      <td>
+        <strong>威尼斯梅斯特雷（2 晚）</strong><br>
+        免扛威尼斯本島石橋、近 Mestre 還車點與火車站（10 分鐘火車/公車進本島）
+      </td>
+      <td>
+        <div class="item-title">★ 首選：Four Points by Sheraton Venice Mestre（威尼斯梅斯特雷福朋喜來登酒店）</div>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Four+Points+by+Sheraton+Venice+Mestre" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+          <a class="ext-link" href="https://www.marriott.com/en-us/hotels/vcefp-four-points-venice-mestre/overview/" target="_blank" rel="noopener noreferrer">🌐 萬豪官網訂房</a>
+        </div>
+        <ul class="reason-list">
+          <li><strong>萬豪白金房晚＋房間超寬敞</strong>：嘉年華期間本島飯店極貴且需扛橋，住福朋喜來登現金價實惠、賺 2 晚萬豪房晚與白金早餐；Junior Suite / Superior Family 房型輕鬆容納 3 位大人與 3 大箱（還可先開車到飯店卸行李再去車站還車，或還車後搭計程車 5 分鐘直達）。</li>
+        </ul>
+      </td>
+      <td>
+        <div class="alt-block">
+          <div class="item-title">替代 A：Staycity Aparthotels Venice Mestre（梅斯特雷車站斯泰城公寓酒店）</div>
+          <div class="links-bar">
+            <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Staycity+Aparthotels+Venice+Mestre" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+            <a class="ext-link" href="https://www.staycity.com/venice/mestre" target="_blank" rel="noopener noreferrer">🌐 飯店官網訂房</a>
+          </div>
+          <ul class="reason-list">
+            <li>距離 Venezia Mestre 火車站與租車還車大樓步行僅 3–4 分鐘！1/28 搭火車進本島、1/29 早起推行李搭高鐵去維洛納都不用叫車，一臥室公寓支援 3–4 大人且附小廚房與洗衣設備。</li>
+          </ul>
+        </div>
+        <div class="alt-block">
+          <div class="item-title">替代 B：Leonardo Royal Hotel Venice Mestre（梅斯特雷李奧納多皇家四星酒店）</div>
+          <div class="links-bar">
+            <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Leonardo+Royal+Hotel+Venice+Mestre" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+            <a class="ext-link" href="https://www.leonardo-hotels.com/venice/leonardo-royal-hotel-venice-mestre" target="_blank" rel="noopener noreferrer">🌐 飯店官網訂房</a>
+          </div>
+          <ul class="reason-list">
+            <li>緊鄰 Staycity 與 Mestre 火車站旁（步行 2 分鐘），新穎時尚四星飯店、大電梯與高評價早餐，提供寬敞三人房。</li>
+          </ul>
+        </div>
+      </td>
+      <td class="memo-cell">
+        <select class="memo-select" data-field="choice" onchange="saveFieldImmediate('H4', 'choice', this.value)">
+          <option value="">-- 選擇下單飯店 --</option>
+          <option value="Four Points by Sheraton Venice Mestre">首選：Four Points Mestre</option>
+          <option value="Staycity Aparthotels Venice Mestre">替代A：Staycity Mestre</option>
+          <option value="Leonardo Royal Hotel Venice Mestre">替代B：Leonardo Royal</option>
+          <option value="其他">其他（填於下方）</option>
+        </select>
+        <input type="text" class="memo-input" placeholder="填入訂單代號／房價備註" data-field="memo" oninput="saveFieldDebounced('H4', 'memo', this.value)" onblur="flushItemSync('H4')">
+        <div class="meta-stamp" data-meta="H4"></div>
+      </td>
+    </tr>
+
+    <!-- H5 Milan -->
+    <tr data-id="H5">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('H5', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">入住：2027/01/29 (五) 18:00（維洛納高鐵抵米蘭）<br>退房：2027/02/01 (一) 10:15（赴 LIN 機場飛維也納）</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31 前訂妥</span>
+      </td>
+      <td>
+        <strong>米蘭（3 晚）</strong><br>
+        米蘭中央車站（Milano Centrale）與 Serravalle Outlet 巴士上車點步行 5 分鐘圈
+      </td>
+      <td>
+        <div class="item-title">★ 首選：Duo Milan Porta Nuova, a Tribute Portfolio Hotel（米蘭新門萬豪臻品之選酒店）</div>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Duo+Milan+Porta+Nuova+Tribute+Portfolio+Hotel" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+          <a class="ext-link" href="https://www.marriott.com/en-us/hotels/miltx-duo-milan-porta-nuova-a-tribute-portfolio-hotel/overview/" target="_blank" rel="noopener noreferrer">🌐 萬豪官網訂房</a>
+        </div>
+        <ul class="reason-list">
+          <li><strong>萬豪點數兌換最優解</strong>：米蘭現金房價高，此館為萬豪旗下少數在米蘭市中心支援 3 大人房型（Family / Deluxe Triple）的新潮四星精品館，用 Mo爸 帳上 129,322 點兌換 3 晚（約 9.5–12 萬點，或付現）價值最高，同樣賺 3 晚有效房晚與白金免費早餐。</li>
+          <li><strong>動線絕佳</strong>：位於新門現代商務安全區，步行約 5–6 分鐘即達米蘭中央車站與 1/31 Outlet 接駁巴士發車站。</li>
+        </ul>
+      </td>
+      <td>
+        <div class="alt-block">
+          <div class="item-title">替代 A：UNAHOTELS Century Milano（米蘭世紀烏納全套房四星酒店）</div>
+          <div class="links-bar">
+            <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=UNAHOTELS+Century+Milano" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+            <a class="ext-link" href="https://www.gruppouna.it/en/unahotels/unahotels-century-milano" target="_blank" rel="noopener noreferrer">🌐 飯店官網訂房</a>
+          </div>
+          <ul class="reason-list">
+            <li><strong>全館皆為 Junior Suite 套房</strong>：客廳與臥室分區，3 位大人加上最後幾天 Outlet 戰利品與 3 咖 29 吋大箱＋折疊袋都能完全攤平整理！距離米蘭中央車站步行僅 4 分鐘。</li>
+          </ul>
+        </div>
+        <div class="alt-block">
+          <div class="item-title">替代 B：Glam Milano Hotel（米蘭格蘭四星酒店）</div>
+          <div class="links-bar">
+            <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Glam+Milano+Hotel" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+            <a class="ext-link" href="https://www.glamhotelmilano.it/en/" target="_blank" rel="noopener noreferrer">🌐 飯店官網訂房</a>
+          </div>
+          <ul class="reason-list">
+            <li>正對米蘭中央車站廣場與地鐵口（下高鐵過馬路 1 分鐘即達），提供三人房，若遇雨雪天氣完全免推遠路。</li>
+          </ul>
+        </div>
+      </td>
+      <td class="memo-cell">
+        <select class="memo-select" data-field="choice" onchange="saveFieldImmediate('H5', 'choice', this.value)">
+          <option value="">-- 選擇下單飯店 --</option>
+          <option value="Duo Milan Porta Nuova">首選：Duo Milan Porta Nuova</option>
+          <option value="UNAHOTELS Century Milano">替代A：UNAHOTELS Century</option>
+          <option value="Glam Milano Hotel">替代B：Glam Milano</option>
+          <option value="其他">其他（填於下方）</option>
+        </select>
+        <input type="text" class="memo-input" placeholder="填入訂單代號／點數或房價" data-field="memo" oninput="saveFieldDebounced('H5', 'memo', this.value)" onblur="flushItemSync('H5')">
+        <div class="meta-stamp" data-meta="H5"></div>
+      </td>
+    </tr>
+
+    <!-- H6 Vienna Airport -->
+    <tr data-id="H6">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('H6', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">入住：2027/02/01 (一) 15:30（LIN 飛抵 VIE 後）<br>退房：2027/02/02 (二) 07:40（推車去 T1A 辦退稅）</span>
+        <span class="badge badge-soon">建議期限：2027/01/05 前訂妥</span>
+      </td>
+      <td>
+        <strong>維也納機場（1 晚）</strong><br>
+        VIE 航廈室內連通道步行直達（免搭接駁車、方便最後一晚打包退稅行李箱）
+      </td>
+      <td>
+        <div class="item-title">★ 首選（空間與三人同房優先）：NH Vienna Airport Conference Center</div>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=NH+Vienna+Airport+Conference+Center" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+          <a class="ext-link" href="https://www.nh-hotels.com/en/hotel/nh-vienna-airport-conference-center" target="_blank" rel="noopener noreferrer">🌐 飯店官網訂房</a>
+        </div>
+        <ul class="reason-list">
+          <li><strong>入境大廳正對面 100 公尺＋支援單間三人房</strong>：直接把機場行李推車推到飯店門口，標準四星大坪數客房可訂 Triple Room（3 大人住同一間），最後一晚把退稅戰利品集中塞箱最方便，2/2 早上推車 3 分鐘直達 T1A 華航櫃檯與海關退稅處。</li>
+        </ul>
+      </td>
+      <td>
+        <div class="alt-block">
+          <div class="item-title">替代（萬豪集房晚首選）：Moxy Vienna Airport（維也納機場萬豪 Moxy 酒店）</div>
+          <div class="links-bar">
+            <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Moxy+Vienna+Airport" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+            <a class="ext-link" href="https://www.marriott.com/en-us/hotels/viemx-moxy-vienna-airport/overview/" target="_blank" rel="noopener noreferrer">🌐 萬豪官網訂房</a>
+          </div>
+          <ul class="reason-list">
+            <li>同樣透過機場地下室內連通道步行約 5 分鐘直達（不受風雪影響），可多賺萬豪有效房晚；<strong>注意：</strong>Moxy 標準房上限多為 2 位成人（部分 Family Sleeper 房型可住 3 人，若無三人房則需開 2 間雙人房，下單時請依 3 大人搜尋確認）。</li>
+          </ul>
+        </div>
+      </td>
+      <td class="memo-cell">
+        <select class="memo-select" data-field="choice" onchange="saveFieldImmediate('H6', 'choice', this.value)">
+          <option value="">-- 選擇下單飯店 --</option>
+          <option value="NH Vienna Airport Conference Center">首選：NH Vienna Airport</option>
+          <option value="Moxy Vienna Airport">替代：Moxy Vienna Airport</option>
+          <option value="其他">其他（填於下方）</option>
+        </select>
+        <input type="text" class="memo-input" placeholder="填入訂單代號／房價備註" data-field="memo" oninput="saveFieldDebounced('H6', 'memo', this.value)" onblur="flushItemSync('H6')">
+        <div class="meta-stamp" data-meta="H6"></div>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ==================== 2. 跨城自駕租車 ==================== -->
+<h2 id="sec-car">二、 義大利 4 天跨城自駕租車推薦 ＆ 必讀注意事項（共 1 項）</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>狀態</th>
+      <th>實際取車／還車日期與時間 ＆ 建議下單期限</th>
+      <th>取還車據點（附 Google Maps）</th>
+      <th>推薦租車公司（附官網連結）＆ 指定車型等級建議</th>
+      <th>選定車行／車型 ＆ 訂單代號</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr data-id="CAR1">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('CAR1', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">取車：2027/01/24 (日) 08:30<br>還車：2027/01/27 (三) 18:00<br>（共計 4 天甲租乙還）</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31 前訂妥（自排大旅行車稀缺）</span>
+      </td>
+      <td>
+        <strong>取車點：羅馬中央車站（Roma Termini）</strong><br>
+        <span style="font-size:14px;color:#475569;">註：週日早上僅大型車站／機場據點營業（08:00 開門），切勿選市區小門市以免週日公休。</span>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Car+Rental+Roma+Termini+Via+Giolitti+34" target="_blank" rel="noopener noreferrer">📍 羅馬 Termini 租車大樓地圖</a>
+        </div>
+        <hr style="border:none;border-top:1px dashed #cbd5e1;margin:8px 0;">
+        <strong>還車點：威尼斯梅斯特雷車站（Venezia Mestre Stazione）</strong><br>
+        <span style="font-size:14px;color:#475569;">註：請選「Mestre Railway Station」，切勿誤選本島 Piazzale Roma 或馬可波羅機場 VCE。</span>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Autonoleggio+Venezia+Mestre+Stazione" target="_blank" rel="noopener noreferrer">📍 梅斯特雷車站還車中心地圖</a>
+        </div>
+      </td>
+      <td>
+        <div class="item-title">★ 首選車行：Sixt 或 Hertz（備選：Europcar）</div>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.sixt.com/" target="_blank" rel="noopener noreferrer">🌐 Sixt 官網</a>
+          <a class="ext-link" href="https://www.hertz.com/" target="_blank" rel="noopener noreferrer">🌐 Hertz 官網</a>
+          <a class="ext-link" href="https://www.europcar.com/" target="_blank" rel="noopener noreferrer">🌐 Europcar 官網</a>
+          <a class="ext-link" href="https://www.rentalcars.com/" target="_blank" rel="noopener noreferrer">🌐 Rentalcars 比價參考</a>
+        </div>
+        <ul class="reason-list">
+          <li><strong>推薦原因</strong>：Sixt 在義大利提供德系豪華大型旅行車（BMW 5 Touring / Audi A6 Avant）比例最高、車齡最新；Hertz（可綁萬豪白金匹配優惠）與 Europcar 在 Termini 與 Mestre 車站皆有直營大櫃檯，週日取車與傍晚還車流程最穩。</li>
+          <li><strong>必選車型（3 大人＋3 咖 29 吋箱）</strong>：務必指定<strong>「自排（Automatic）＋大型旅行車（Full-size / Premium Estate / Station Wagon，如 BMW 5 Series Touring、Audi A6 Avant、Škoda Superb Combi、Volvo V60/V90）」</strong>或<strong>「7–9 人座廂型車（MPV / Minivan，如 Mercedes V-Class）」</strong>。</li>
+          <li><strong>避坑警告</strong>：嚴禁租四門房車（Sedan）或中小型 SUV（如 Compass / Q3 / 3008），後車廂放不下 3 咖 29 吋大箱，若被迫放後座會嚴重阻礙空間且有極高破窗失竊風險！</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <select class="memo-select" data-field="choice" onchange="saveFieldImmediate('CAR1', 'choice', this.value)">
+          <option value="">-- 選擇租車公司 --</option>
+          <option value="Sixt">Sixt</option>
+          <option value="Hertz">Hertz</option>
+          <option value="Europcar">Europcar</option>
+          <option value="其他">其他</option>
+        </select>
+        <input type="text" class="memo-input" placeholder="填入訂單代號／車型／總價" data-field="memo" oninput="saveFieldDebounced('CAR1', 'memo', this.value)" onblur="flushItemSync('CAR1')">
+        <div class="meta-stamp" data-meta="CAR1"></div>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="notice-box">
+  <h3>⚠️ 義大利冬季跨城自駕 6 大必讀注意事項（取車與路途檢核）</h3>
+  <ol>
+    <li><strong>防破窗鐵則（硬式遮物捲簾必拉緊＋車內零雜物）</strong>：1/24 停天空之城與西恩納、1/27 停馬拉內羅法拉利與藍寶堅尼時，3 咖 29 吋大箱將隨車停放。取車當場務必檢查後車廂<strong>「伸縮遮物捲簾（Luggage Cover）」完好可完全拉上遮蔽行李</strong>；下車前連外套、背包、充電線、零錢都不可留在前後座視線內（1/25 去比薩請將大行李留在佛羅倫斯飯店空車前往）。</li>
+    <li><strong>嚴格避開 ZTL 歷史城區禁行區（鎖定 D7–D10 城外指定停車場導航）</strong>：切勿直接導航景點名稱以免誤闖紅色圓圈 ZTL 攝影機（一張罰單 €100–300 起）。請直接導航城外安全停車場：
+      <br>・<strong>1/24 天空之城</strong>：<code>Piazzale Battaglini</code>（轉接駁車至橋頭）｜<strong>1/24 西恩納</strong>：<code>Parcheggio Il Campo</code>（ZTL 外，步行 8 分鐘進田野廣場）
+      <br>・<strong>1/24–27 佛羅倫斯</strong>：直接停入 <code>AC Hotel Firenze</code> 地下車庫（1/26 全天車停不動）｜<strong>1/25 比薩斜塔</strong>：<code>Parcheggio Via Cammeo 51</code>（ZTL 外，步行 5 分鐘到草坪）
+      <br>・<strong>1/27 雙超跑館</strong>：馬拉內羅法拉利博物館對面遊客停車場、聖阿加塔藍寶堅尼原廠館（認明 <code>Via Modena 12, Sant'Agata Bolognese</code>）訪客停車區。
+    </li>
+    <li><strong>冬季雪鏈／冬季胎法規（11/15–4/15 強制規定）</strong>：義大利高速公路（A1 翻越亞平寧山脈波隆那段）冬季強制規定車上須備妥<strong>隨車雪鏈（Snow Chains onboard）或已裝冬季胎（Winter Tires, M+S/雪花標）</strong>。訂單確認與取車交車時務必核對後車廂內附有雪鏈盒。</li>
+    <li><strong>取車必備三證合一（缺一不可拒給車）</strong>：主駕駛（Mo爸）本人之 ① <strong>中華民國台灣駕照正本</strong>（確認未過期）＋ ② <strong>中華民國國際駕照正本</strong>（A 類小客車蓋章）＋ ③ <strong>主駕駛同名實體凸字／晶片信用卡</strong>（額度預留 €1,000–2,500 押金，不收簽帳金融卡或 Apple Pay 虛擬卡）＋ 護照正本。</li>
+    <li><strong>保險、異地還車費與過路費道辨識</strong>：建議直接加購車行官方<strong>零自負額全險（Super Cover / Zero Deductible，含車窗玻璃與輪胎險）</strong>省去擦撞爭議；下單時確認總價已含跨城異地還車費（One-way fee）。上高速公路切勿走黃色 <code>TELEPASS</code> 專用道，請走白色<strong>信用卡圖示（Carte）或現金人工道</strong>取票／刷卡繳費。</li>
+    <li><strong>1/27 梅斯特雷滿油還車留證</strong>：18:00 還車前於 Mestre 車站周邊 5 公里內加油站加滿同油種（取車時拍下油箱蓋確認 <code>Diesel / Gasolio</code> 柴油 或 <code>Benzina / Senza Piombo</code> 汽油），<strong>拍下加油收據＋最終里程油表滿格照片＋車身四面無損影片</strong>存查。</li>
+  </ol>
+</div>
+
+<!-- ==================== 3. 火車高鐵與巴士 ==================== -->
+<h2 id="sec-transport">三、 跨國火車、義大利高鐵、Outlet 巴士與船票（共 5 項）</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>狀態</th>
+      <th>實際搭乘日期與時段 ＆ 建議下單期限</th>
+      <th>交通路段／班次建議</th>
+      <th>官方購票網站連結 ＆ 訂票注意事項</th>
+      <th>訂單代號／車廂座位備註</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr data-id="TR1">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('TR1', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/18 (一) 約 08:27–11:19<br>（配合 CI 063 清晨抵 VIE 入境領行李緩衝）</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31 前買早鳥票</span>
+      </td>
+      <td>
+        <div class="item-title">維也納機場 (Flughafen Wien) ➔ 維也納中央站轉乘 ➔ 布達佩斯東站 (Budapest-Keleti)</div>
+        歐鐵 Railjet Xpress / EuroCity 跨國火車（3 大人）
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.oebb.at/en/" target="_blank" rel="noopener noreferrer">🌐 奧地利國鐵 ÖBB 官網（首選）</a>
+          <a class="ext-link" href="https://jegy.mav.hu/" target="_blank" rel="noopener noreferrer">🌐 匈牙利國鐵 MÁV 官網（比價）</a>
+        </div>
+        <ul class="reason-list">
+          <li>建議從 ÖBB 一次買「Flughafen Wien ➔ Budapest-Keleti」聯程票並<strong>加購座位指定（Seat Reservation，€3/人）</strong>，推薦買頭等艙（1st Class）早鳥票（Sparschiene），行李架較空好放 3 咖 29 吋大箱。</li>
+          <li>考慮長途班機可能延誤，若想保留彈性，也可加少許差價選 Semi-flex 可退改票種。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入車次／訂單代號／車廂座位" data-field="memo" oninput="saveFieldDebounced('TR1', 'memo', this.value)" onblur="flushItemSync('TR1')">
+        <div class="meta-stamp" data-meta="TR1"></div>
+      </td>
+    </tr>
+
+    <tr data-id="TR2">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('TR2', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/28 (四) 全日使用<br>（08:30 梅斯特雷搭區間火車進威尼斯本島後啟用）</span>
+        <span class="badge badge-later">建議期限：出發前 1 週線上買或當日車站機台買</span>
+      </td>
+      <td>
+        <div class="item-title">威尼斯 ACTV 24 小時水上巴士通票（Vaporetto 24h Pass）＋ 梅斯特雷⇄本島來回火車票</div>
+        涵蓋聖馬可、彩色島 Burano、玻璃島 Murano 與大運河 1 號船無限搭乘
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.veneziaunica.it/en" target="_blank" rel="noopener noreferrer">🌐 Venezia Unica 官方購票網</a>
+          <a class="ext-link" href="https://www.trenitalia.com/en.html" target="_blank" rel="noopener noreferrer">🌐 義鐵官網（Mestre⇄S. Lucia €1.45）</a>
+        </div>
+        <ul class="reason-list">
+          <li>水上巴士單程高達 €9.50，買 24h 通票（€25/人）跑彩色島＋玻璃島＋大運河最划算；首次登船前務必在碼頭白色感應機「嗶卡啟用」。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入 PNR 憑證碼或標記現場買" data-field="memo" oninput="saveFieldDebounced('TR2', 'memo', this.value)" onblur="flushItemSync('TR2')">
+        <div class="meta-stamp" data-meta="TR2"></div>
+      </td>
+    </tr>
+
+    <tr data-id="TR3">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('TR3', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/29 (五) 約 08:40 發車 ➔ 09:42 抵達</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31 前搶早鳥商務座</span>
+      </td>
+      <td>
+        <div class="item-title">義大利高鐵第 1 段：威尼斯梅斯特雷 (Venezia Mestre) ➔ 維洛納新門 (Verona Porta Nuova)</div>
+        Frecciarossa 紅箭高鐵 或 Italo 法拉利高鐵（車程約 1 小時）
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.trenitalia.com/en.html" target="_blank" rel="noopener noreferrer">🌐 義鐵 Trenitalia 官網</a>
+          <a class="ext-link" href="https://www.italotreno.com/en" target="_blank" rel="noopener noreferrer">🌐 Italo 高鐵官網</a>
+        </div>
+        <ul class="reason-list">
+          <li>站名請輸入義大利原文：<code>Venezia Mestre</code> ➔ <code>Verona Porta Nuova</code>。推薦購買義鐵 <strong>Business</strong> 或 Italo <strong>Prima Business</strong> 早鳥票（Super Economy / Low Cost），座位寬且行李區較好顧 3 大箱。</li>
+          <li><strong>寄行李提醒</strong>：09:50 抵達維洛納車站後，於 1 樓月台旁 <strong>KiPoint 官方人工寄物處</strong>（08:00–20:00，免預約現場寄）寄放 3 大箱再輕裝進城。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入義鐵/Italo PNR 與車廂座位" data-field="memo" oninput="saveFieldDebounced('TR3', 'memo', this.value)" onblur="flushItemSync('TR3')">
+        <div class="meta-stamp" data-meta="TR3"></div>
+      </td>
+    </tr>
+
+    <tr data-id="TR4">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('TR4', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/29 (五) 約 16:15–16:45 發車 ➔ 17:30–18:00 抵達</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31 前搶早鳥商務座</span>
+      </td>
+      <td>
+        <div class="item-title">義大利高鐵第 2 段：維洛納新門 (Verona Porta Nuova) ➔ 米蘭中央車站 (Milano Centrale)</div>
+        Frecciarossa 紅箭高鐵 或 Italo 法拉利高鐵（車程約 1 小時 13 分）
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.trenitalia.com/en.html" target="_blank" rel="noopener noreferrer">🌐 義鐵 Trenitalia 官網</a>
+          <a class="ext-link" href="https://www.italotreno.com/en" target="_blank" rel="noopener noreferrer">🌐 Italo 高鐵官網</a>
+        </div>
+        <ul class="reason-list">
+          <li>站名請輸入義大利原文：<code>Verona Porta Nuova</code> ➔ <code>Milano Centrale</code>。請預留發車前 25 分鐘回到維洛納車站領取寄放的 3 大箱。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入義鐵/Italo PNR 與車廂座位" data-field="memo" oninput="saveFieldDebounced('TR4', 'memo', this.value)" onblur="flushItemSync('TR4')">
+        <div class="meta-stamp" data-meta="TR4"></div>
+      </td>
+    </tr>
+
+    <tr data-id="TR5">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('TR5', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/31 (日) 去程 09:00 發車（回程建議選 16:15 或 17:15）</span>
+        <span class="badge badge-soon">建議期限：2027/01/05 前訂妥（週日折扣季客滿快）</span>
+      </td>
+      <td>
+        <div class="item-title">米蘭中央車站 ⇄ Serravalle Designer Outlet 官方直達巴士來回票（Zani Viaggi）</div>
+        3 位成人來回車票（通常附 VIP Fashion Passport 額外 9 折券）
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.zaniviaggi.it/en/tours/serravalle-designer-outlet-shopping-tour/" target="_blank" rel="noopener noreferrer">🌐 Zani Viaggi 官方訂票網</a>
+          <a class="ext-link" href="https://www.mcarthurglen.com/en/outlets/it/designer-outlet-serravalle/plan-your-visit/getting-here/" target="_blank" rel="noopener noreferrer">🌐 Outlet 官方交通頁</a>
+        </div>
+        <ul class="reason-list">
+          <li>上車點就在米蘭中央車站旁（Piazza IV Novembre / Stazione Centrale 巴士區），離 Duo Milan 或 UNA Century 飯店步行僅約 5 分鐘，採買完大包小包直接放巴士行李艙載回車站最輕鬆。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入訂單代號與回程班次時間" data-field="memo" oninput="saveFieldDebounced('TR5', 'memo', this.value)" onblur="flushItemSync('TR5')">
+        <div class="meta-stamp" data-meta="TR5"></div>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ==================== 4. 必搶預約門票 ==================== -->
+<h2 id="sec-tickets">四、 必搶預約門票清單（共 9 項｜皆建議提前鎖定入場時段）</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>狀態</th>
+      <th>實際參觀日期與預約場次 ＆ 建議下單期限</th>
+      <th>城市／必搶景點與票種名稱</th>
+      <th>官方購票網站連結 ＆ 預約注意事項</th>
+      <th>訂單代號／入場備註</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr data-id="TK1">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('TK1', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/19 (二) 17:00–19:00 夜場</span>
+        <span class="badge badge-soon">建議期限：2027/01/05–01/12 線上購票</span>
+      </td>
+      <td>
+        <div class="item-title">【布達佩斯】市立公園百年溜冰場（Városligeti Műjégpálya）夜場門票＋租冰鞋</div>
+        Peggy 指定必排行程（3 大人門票＋依需求加購租鞋 Skate Rental）
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.mujegpalya.hu/en/" target="_blank" rel="noopener noreferrer">🌐 市立溜冰場官方購票網</a>
+        </div>
+        <ul class="reason-list">
+          <li><strong>避開整冰清場</strong>：13:00–17:00 為休息清場時段，務必買<strong>「Evening session（17:00 開放入場）」</strong>電子 QR 票，免排現場長隊直接刷碼進場，夜景搭配沃伊達奇城堡燈光最美（含租鞋約 €19/人，自備厚長襪與手套）。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入訂單號碼／鞋號備註" data-field="memo" oninput="saveFieldDebounced('TK1', 'memo', this.value)" onblur="flushItemSync('TK1')">
+        <div class="meta-stamp" data-meta="TK1"></div>
+      </td>
+    </tr>
+
+    <tr data-id="TK2">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('TK2', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/22 (五) 08:00 首場（07:40 抵達排安檢）</span>
+        <span class="badge badge-urgent">建議期限：即刻搶票！（官網已開放）</span>
+      </td>
+      <td>
+        <div class="item-title">【梵蒂岡】梵蒂岡博物館＋西斯汀禮拜堂 免排隊預約票（Admission Tickets - Skip the Line）</div>
+        3 位成人實名制門票（Musei Vaticani e Cappella Sistina）
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://tickets.museivaticani.va/" target="_blank" rel="noopener noreferrer">🌐 梵蒂岡博物館唯一官網</a>
+        </div>
+        <ul class="reason-list">
+          <li>官網票 €20＋預約費 €5＝€25/人；若 08:00 純門票已售罄，可改買官網 08:00/08:30「Guided Tour 官方英文導覽票」或 08:30 場次。</li>
+          <li><strong>實名制必核對</strong>：姓名拼寫須與護照完全一致，當日必帶護照正本查驗，且服裝須遮肩過膝。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入預約代號與確認場次" data-field="memo" oninput="saveFieldDebounced('TK2', 'memo', this.value)" onblur="flushItemSync('TK2')">
+        <div class="meta-stamp" data-meta="TK2"></div>
+      </td>
+    </tr>
+
+    <tr data-id="TK3">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('TK3', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/26 (二) 08:15 首場（08:00 到 3 號口換實體票）</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31 前訂妥</span>
+      </td>
+      <td>
+        <div class="item-title">【佛羅倫斯三館①】烏菲茲美術館（Gallerie degli Uffizi）時段預約票</div>
+        欣賞波提且利《春》、《維納斯的誕生》與達文西真跡（預計停留 3 小時）
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.uffizi.it/en/tickets" target="_blank" rel="noopener noreferrer">🌐 烏菲茲官網</a>
+          <a class="ext-link" href="https://www.b-ticket.com/b-ticket/uffizi/" target="_blank" rel="noopener noreferrer">🌐 B-Ticket 義大利國家博物館官方售票系統</a>
+        </div>
+        <ul class="reason-list">
+          <li>鎖定 08:15 全日第一場人最少，11:15 出館剛好銜接旁邊 All'Antico Vinaio 脆皮三明治午餐。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入 B-Ticket 訂單代號" data-field="memo" oninput="saveFieldDebounced('TK3', 'memo', this.value)" onblur="flushItemSync('TK3')">
+        <div class="meta-stamp" data-meta="TK3"></div>
+      </td>
+    </tr>
+
+    <tr data-id="TK4">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('TK4', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/26 (二) 13:00 登圓頂場次</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31 前訂妥（登頂名額極少）</span>
+      </td>
+      <td>
+        <div class="item-title">【佛羅倫斯三館②】聖母百花大教堂登圓頂聯票（Brunelleschi Pass）</div>
+        攀登 463 階近距離欣賞《末日審判》穹頂壁畫＋俯瞰紅瓦老城（3 日內亦含洗禮堂、鐘樓、博物館）
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://tickets.duomo.firenze.it/en/" target="_blank" rel="noopener noreferrer">🌐 百花大教堂 Opera di Santa Maria del Fiore 官網</a>
+        </div>
+        <ul class="reason-list">
+          <li>三個套票中只有 <strong>Brunelleschi Pass（€30/人）</strong>包含登大圓頂（Cupola），下單時須直接指定 <code>13:00</code> 登頂時段（無電梯，需爬 463 階，禁攜帶大背包入內，入口對面有官方免費寄包處）。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入訂單代號與登頂時段" data-field="memo" oninput="saveFieldDebounced('TK4', 'memo', this.value)" onblur="flushItemSync('TK4')">
+        <div class="meta-stamp" data-meta="TK4"></div>
+      </td>
+    </tr>
+
+    <tr data-id="TK5">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('TK5', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/26 (二) 15:30 場次</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31 前訂妥</span>
+      </td>
+      <td>
+        <div class="item-title">【佛羅倫斯三館③】學院美術館（Galleria dell'Accademia）時段預約票</div>
+        朝聖米開朗基羅《大衛像》真跡（預計停留 1 小時 15 分）
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.galleriaaccademiafirenze.it/en/tickets/" target="_blank" rel="noopener noreferrer">🌐 學院美術館官網</a>
+          <a class="ext-link" href="https://www.b-ticket.com/b-ticket/uffizi/" target="_blank" rel="noopener noreferrer">🌐 B-Ticket 官方售票系統</a>
+        </div>
+        <ul class="reason-list">
+          <li>與烏菲茲同屬 B-Ticket 官方系統，可同帳號一併結帳；15:30 入場、16:45 結束後順路去 SMN 百年修道院藥妝採買退稅。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入 B-Ticket 訂單代號" data-field="memo" oninput="saveFieldDebounced('TK5', 'memo', this.value)" onblur="flushItemSync('TK5')">
+        <div class="meta-stamp" data-meta="TK5"></div>
+      </td>
+    </tr>
+
+    <tr data-id="TK6">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('TK6', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/27 (三) 10:00 入場</span>
+        <span class="badge badge-soon">建議期限：2027/01/05 前訂妥</span>
+      </td>
+      <td>
+        <div class="item-title">【雙超跑①】馬拉內羅法拉利博物館（Museo Ferrari Maranello）門票</div>
+        法拉利總部與 F1 冠軍殿堂（逛完 12:30 直接走去對面 Ristorante Cavallino 午餐）
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.ferrari.com/en-EN/museums/ferrari-maranello" target="_blank" rel="noopener noreferrer">🌐 法拉利博物館官網購票</a>
+        </div>
+        <ul class="reason-list">
+          <li>請確認勾選的是<strong>「Maranello 馬拉內羅館」</strong>單館票（非 Modena 摩德納恩佐館聯票，因下午要去藍寶堅尼）。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入訂單代號" data-field="memo" oninput="saveFieldDebounced('TK6', 'memo', this.value)" onblur="flushItemSync('TK6')">
+        <div class="meta-stamp" data-meta="TK6"></div>
+      </td>
+    </tr>
+
+    <tr data-id="TK7">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('TK7', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/27 (三) 14:30 場次</span>
+        <span class="badge badge-soon">建議期限：2027/01/05 前訂妥</span>
+      </td>
+      <td>
+        <div class="item-title">【雙超跑②】聖阿加塔藍寶堅尼原廠博物館（Museo Automobili Lamborghini）時段預約票</div>
+        原廠總部歷代大牛／小牛與概念超跑展廳（停留約 1 小時 15 分，15:45 北上梅斯特雷還車）
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.lamborghini.com/en-en/museum" target="_blank" rel="noopener noreferrer">🌐 藍寶堅尼原廠博物館官網</a>
+        </div>
+        <ul class="reason-list">
+          <li><strong>認明原廠館地址</strong>：<code>Via Modena 12, Sant'Agata Bolognese</code>（別誤買成 Funo 的家族私人小館 Ferruccio Lamborghini Museum）。展廳禁背雙肩包，入口備有免費密碼置物櫃。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入訂單代號" data-field="memo" oninput="saveFieldDebounced('TK7', 'memo', this.value)" onblur="flushItemSync('TK7')">
+        <div class="meta-stamp" data-meta="TK7"></div>
+      </td>
+    </tr>
+
+    <tr data-id="TK8">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('TK8', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/28 (四) 09:30 或 10:00 入場</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31 前買早鳥優惠價</span>
+      </td>
+      <td>
+        <div class="item-title">【威尼斯】總督宮＋嘆息橋（Palazzo Ducale - St. Mark's Square Museums）預約門票</div>
+        嘉年華期間聖馬可廣場核心古蹟（逛完約 11:45 搭船去彩色島午餐）
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://palazzoducale.visitmuve.it/en/" target="_blank" rel="noopener noreferrer">🌐 威尼斯市民博物館 MUVE 總督宮官網</a>
+          <a class="ext-link" href="https://basilicasanmarco.skiperformance.com/" target="_blank" rel="noopener noreferrer">🌐 聖馬可大教堂官網（若欲一併入內免排隊）</a>
+        </div>
+        <ul class="reason-list">
+          <li>總督宮官網提前 30 天以上購買享早鳥優惠價（€25/人，原價 €30），直接選上午時段免排隊走嘆息橋內部。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入訂單代號" data-field="memo" oninput="saveFieldDebounced('TK8', 'memo', this.value)" onblur="flushItemSync('TK8')">
+        <div class="meta-stamp" data-meta="TK8"></div>
+      </td>
+    </tr>
+
+    <tr data-id="TK9">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('TK9', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/30 (六) 09:30 或 10:00 場次</span>
+        <span class="badge badge-soon">建議期限：2027/01/05 前訂妥（週六電梯票熱門）</span>
+      </td>
+      <td>
+        <div class="item-title">【米蘭】米蘭大教堂「電梯登頂」全區聯票（Combo Lift / Duomo + Terraces by Lift）</div>
+        搭電梯直達哥德式大理石飛扶壁屋頂＋大教堂內部＋博物館
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://ticket.duomomilano.it/en/" target="_blank" rel="noopener noreferrer">🌐 米蘭大教堂唯一官網購票</a>
+        </div>
+        <ul class="reason-list">
+          <li>請務必選<strong>「Combo Lift（By Lift 電梯版，約 €26/人）」</strong>而非 Stairs 樓梯版，輕鬆直上屋頂拍金色聖母像與艾曼紐二世迴廊全景。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入訂單代號與場次" data-field="memo" oninput="saveFieldDebounced('TK9', 'memo', this.value)" onblur="flushItemSync('TK9')">
+        <div class="meta-stamp" data-meta="TK9"></div>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ==================== 5. 必訂位熱門餐廳 ==================== -->
+<h2 id="sec-dining">五、 必先訂位熱門餐廳清單（共 5 間｜皆為 3 位成人訂位）</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>狀態</th>
+      <th>實際用餐日期與預約時段 ＆ 建議訂位期限</th>
+      <th>城市／餐廳名稱與必點招牌</th>
+      <th>Google Maps ＋ 官方訂位網站連結 ＆ 注意事項</th>
+      <th>訂位代號／確認信備註</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr data-id="RS1">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('RS1', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/18 (一) 12:45 午餐（3 位）</span>
+        <span class="badge badge-soon">建議期限：2027/01/05 前線上訂位</span>
+      </td>
+      <td>
+        <div class="item-title">【布達佩斯】VakVarjú Étterem Pest（佩斯第 5 區烏鴉餐廳）</div>
+        必點：匈牙利紅椒牛肉湯 Gulyásleves、脆皮油封鴨腿、香煎鵝肝
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=VakVarju+Etterem+Pest+Paulay+Ede+utca+7" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+          <a class="ext-link" href="https://pest.vakvarju.com/en/" target="_blank" rel="noopener noreferrer">🌐 餐廳官網線上訂位</a>
+        </div>
+        <ul class="reason-list">
+          <li>分店眾多，請認明聖伊什特萬聖殿附近的<strong>「Pest 佩斯市中心店（Paulay Ede u. 7）」</strong>，吃完步行 5 分鐘即達聖殿登頂。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入訂位確認資訊" data-field="memo" oninput="saveFieldDebounced('RS1', 'memo', this.value)" onblur="flushItemSync('RS1')">
+        <div class="meta-stamp" data-meta="RS1"></div>
+      </td>
+    </tr>
+
+    <tr data-id="RS2">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('RS2', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/22 (五) 18:00 晚餐（3 位）</span>
+        <span class="badge badge-later">建議期限：早鳥 18:00 直接現場入座（不收預約）</span>
+      </td>
+      <td>
+        <div class="item-title">【羅馬】Tonnarello（特拉斯提弗列區第一人氣鐵鍋手工義大利麵）</div>
+        必點：鐵鍋培根蛋麵 Carbonara、起司胡椒麵 Cacio e Pepe、酥炸朝鮮薊
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Tonnarello+Via+della+Paglia+1+Roma" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+          <a class="ext-link" href="https://tonnarello.it/" target="_blank" rel="noopener noreferrer">🌐 餐廳官網菜單查看</a>
+        </div>
+        <ul class="reason-list">
+          <li>Tonnarello 原則採現場排隊制（Walk-in only），18:00 屬於義大利超早鳥晚餐時段，準時抵達通常免排長隊直接入座，吃完 20:00 回飯店洗衣服剛好。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="現場排隊備忘（確認後可打勾）" data-field="memo" oninput="saveFieldDebounced('RS2', 'memo', this.value)" onblur="flushItemSync('RS2')">
+        <div class="meta-stamp" data-meta="RS2"></div>
+      </td>
+    </tr>
+
+    <tr data-id="RS3">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('RS3', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/25 (一) 18:00 晚餐（3 位）</span>
+        <span class="badge badge-soon">建議期限：2027/01/05 前線上訂位</span>
+      </td>
+      <td>
+        <div class="item-title">【佛羅倫斯】Trattoria Dall'Oste（炭烤契安尼亞白牛厚切丁骨牛排）</div>
+        必點：Bistecca alla Fiorentina（三分熟丁骨大牛排 1.2kg 共食＋松露義大利麵）
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Trattoria+Dall+Oste+Via+Luigi+Alamanni+3+Firenze" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+          <a class="ext-link" href="https://trattoriadalloste.com/en/" target="_blank" rel="noopener noreferrer">🌐 餐廳官網線上訂位</a>
+        </div>
+        <ul class="reason-list">
+          <li>推薦訂 SMN 車站旗艦店（<code>Via Luigi Alamanni 3/5r</code> 或 <code>Via dei Cerchi</code> 老城店皆可），從米開朗基羅廣場看完 17:10 夕陽搭計程車下來 18:00 開吃最順。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入分店與訂位代號" data-field="memo" oninput="saveFieldDebounced('RS3', 'memo', this.value)" onblur="flushItemSync('RS3')">
+        <div class="meta-stamp" data-meta="RS3"></div>
+      </td>
+    </tr>
+
+    <tr data-id="RS4">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('RS4', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/27 (三) 12:30 午餐（3 位）</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31 前必訂！（座位極搶手）</span>
+      </td>
+      <td>
+        <div class="item-title">【馬拉內羅】Ristorante Cavallino（法拉利工廠正對面・米其林三星主廚 Massimo Bottura 主理）</div>
+        必點：手工帕瑪森起司小肚餃 Tortellini in Parmigiano Reggiano cream
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Ristorante+Cavallino+Via+Abetone+Inferiore+1+Maranello" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+          <a class="ext-link" href="https://www.ristorantecavallino.it/" target="_blank" rel="noopener noreferrer">🌐 Cavallino 官網訂位</a>
+        </div>
+        <ul class="reason-list">
+          <li>恩佐法拉利生前御用食堂改造的紅躍馬傳奇餐廳，務必提前線上訂妥 12:30 午餐，確保 13:50 前用完餐開車 35 分鐘趕赴 14:30 藍寶堅尼博物館。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入訂位確認代號" data-field="memo" oninput="saveFieldDebounced('RS4', 'memo', this.value)" onblur="flushItemSync('RS4')">
+        <div class="meta-stamp" data-meta="RS4"></div>
+      </td>
+    </tr>
+
+    <tr data-id="RS5">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('RS5', this.checked)">
+        <span class="chk-label">已訂妥</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/28 (四) 13:15 午餐（3 位）</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31–01/05 訂位（嘉年華＋週四僅開午餐）</span>
+      </td>
+      <td>
+        <div class="item-title">【威尼斯彩色島】Trattoria Al Gatto Nero（布拉諾黑貓餐廳・米其林必比登推薦）</div>
+        必點：布拉諾招牌漁夫海鮮高湯燉飯 Risotto di Gò、綜合香烤瀉湖海鮮
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.google.com/maps/search/?api=1&query=Al+Gatto+Nero+Burano" target="_blank" rel="noopener noreferrer">📍 Google Maps</a>
+          <a class="ext-link" href="https://www.gattonero.com/" target="_blank" rel="noopener noreferrer">🌐 Al Gatto Nero 官網／訂位聯絡</a>
+        </div>
+        <ul class="reason-list">
+          <li><strong>營業時段與冬休核對</strong>：週四僅營業午餐時段，且義大利瀉湖老店 1 月偶有年度冬休時段，請先上官網／電話或訂位連結確認 1/28 營業並訂位（若遇冬休，同島備選米其林推薦老店 <code>Trattoria da Romano</code>）。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入訂位確認資訊" data-field="memo" oninput="saveFieldDebounced('RS5', 'memo', this.value)" onblur="flushItemSync('RS5')">
+        <div class="meta-stamp" data-meta="RS5"></div>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ==================== 6. 選配與彈性門票 ==================== -->
+<h2 id="sec-optional">六、 選配或可現場／線上彈性購買門票清單（共 8 項｜依當日體力與天氣決定）</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>狀態</th>
+      <th>行程對應日期與時段 ＆ 建議購買時機</th>
+      <th>城市／選配或彈性景點名稱</th>
+      <th>官方網站連結 ＆ 購票說明</th>
+      <th>備註／處理狀態</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr data-id="OP1">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('OP1', this.checked)">
+        <span class="chk-label">已確認</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/18 (一) 14:30</span>
+        <span class="badge badge-later">前 1–3 天線上買或對面售票處現場買</span>
+      </td>
+      <td><strong>【布達佩斯】聖伊什特萬聖殿＋全景觀景台登頂聯票</strong></td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://bazilika.jegy.hu/" target="_blank" rel="noopener noreferrer">🌐 聖伊什特萬聖殿官方售票網</a>
+        </div>
+        有電梯可直上圓頂外圍觀景廊俯瞰布達佩斯市景，週一開至 17:15。
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="備註／訂單號" data-field="memo" oninput="saveFieldDebounced('OP1', 'memo', this.value)" onblur="flushItemSync('OP1')">
+        <div class="meta-stamp" data-meta="OP1"></div>
+      </td>
+    </tr>
+
+    <tr data-id="OP2">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('OP2', this.checked)">
+        <span class="chk-label">已確認</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/19 (二) 14:15–16:15（選配）</span>
+        <span class="badge badge-later">視當日意願前 1 天線上買或略過</span>
+      </td>
+      <td><strong>【布達佩斯】塞切尼溫泉浴場（Széchenyi Thermal Bath）含私人更衣間票</strong></td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.szechenyibath.hu/" target="_blank" rel="noopener noreferrer">🌐 塞切尼溫泉官方網站</a>
+        </div>
+        選配行程（就在 17:00 市立溜冰場旁邊，約 €36/人，需自備泳衣、拖鞋與毛巾）。
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="決定去或略過／訂單號" data-field="memo" oninput="saveFieldDebounced('OP2', 'memo', this.value)" onblur="flushItemSync('OP2')">
+        <div class="meta-stamp" data-meta="OP2"></div>
+      </td>
+    </tr>
+
+    <tr data-id="OP3">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('OP3', this.checked)">
+        <span class="chk-label">已確認</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/21 (四) 14:00 萬神殿 ＆ 16:45 許願池</span>
+        <span class="badge badge-later">前 2–3 天線上買或現場刷卡通道排隊買</span>
+      </td>
+      <td><strong>【羅馬】萬神殿 Pantheon 入場票（€5）＆ 特雷維噴泉池邊步道（€2）</strong></td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://portale.museiitaliani.it/" target="_blank" rel="noopener noreferrer">🌐 Musei Italiani 萬神殿官方購票</a>
+        </div>
+        冬季平日萬神殿現場「信用卡專屬購票隊伍」通常 10 分鐘內可進場；許願池池邊步道現場刷卡 €2 即可。
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="備註／訂單號" data-field="memo" oninput="saveFieldDebounced('OP3', 'memo', this.value)" onblur="flushItemSync('OP3')">
+        <div class="meta-stamp" data-meta="OP3"></div>
+      </td>
+    </tr>
+
+    <tr data-id="OP4">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('OP4', this.checked)">
+        <span class="chk-label">已確認</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/22 (五) 13:00</span>
+        <span class="badge badge-later">當日現場排隊購票即可</span>
+      </td>
+      <td><strong>【梵蒂岡】聖彼得大教堂（免費入內）＆ 圓頂電梯登頂票（現場 €10）</strong></td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.basilicasanpietro.va/en/" target="_blank" rel="noopener noreferrer">🌐 聖彼得大教堂官網</a>
+        </div>
+        大教堂本身免費過安檢入內；登圓頂於教堂右側售票亭現場買「電梯＋320 階（€10/人，多備現金）」即可，無須買高價第三方套票。
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="現場購票備忘" data-field="memo" oninput="saveFieldDebounced('OP4', 'memo', this.value)" onblur="flushItemSync('OP4')">
+        <div class="meta-stamp" data-meta="OP4"></div>
+      </td>
+    </tr>
+
+    <tr data-id="OP5">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('OP5', this.checked)">
+        <span class="chk-label">已確認</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/24 (日) 10:45</span>
+        <span class="badge badge-later">當日橋頭售票亭現場買</span>
+      </td>
+      <td><strong>【自駕 D1】天空之城（Civita di Bagnoregio）入城步道門票（€5/人）</strong></td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.civitadibagnoregio.cloud/" target="_blank" rel="noopener noreferrer">🌐 天空之城市政觀光官網</a>
+        </div>
+        停妥 Piazzale Battaglini 轉接駁小巴至跨谷大橋橋頭，現場買票入城即可。
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="現場購票備忘" data-field="memo" oninput="saveFieldDebounced('OP5', 'memo', this.value)" onblur="flushItemSync('OP5')">
+        <div class="meta-stamp" data-meta="OP5"></div>
+      </td>
+    </tr>
+
+    <tr data-id="OP6">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('OP6', this.checked)">
+        <span class="chk-label">已確認</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/24 (日) 15:30</span>
+        <span class="badge badge-later">當日現場售票處或前 1 天線上買</span>
+      </td>
+      <td><strong>【自駕 D1】西恩納黑白大理石主教座堂＋皮科洛米尼圖書館（Duomo di Siena）</strong></td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://operaduomo.siena.it/en/" target="_blank" rel="noopener noreferrer">🌐 西恩納大教堂官網</a>
+        </div>
+        1 月淡季現場教堂左側售票處買 Cathedral + Piccolomini Library 門票幾乎免排隊（注意週日下午開放時間通常為 13:30–17:30）。
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="備註／訂單號" data-field="memo" oninput="saveFieldDebounced('OP6', 'memo', this.value)" onblur="flushItemSync('OP6')">
+        <div class="meta-stamp" data-meta="OP6"></div>
+      </td>
+    </tr>
+
+    <tr data-id="OP7">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('OP7', this.checked)">
+        <span class="chk-label">已確認</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/25 (一) 10:30（選配登塔）</span>
+        <span class="badge badge-soon">若確定要爬斜塔建議 1/10 前線上買；僅草坪拍照則免費</span>
+      </td>
+      <td><strong>【自駕 D2】比薩奇蹟廣場草坪拍照（免費）＆ 比薩斜塔登塔票（選配 €20/人）</strong></td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.opapisa.it/en/tickets/buy/" target="_blank" rel="noopener noreferrer">🌐 比薩奇蹟廣場 OPA 官方售票網</a>
+        </div>
+        在奇蹟廣場草坪拍扶塔照完全免費；若想實際走傾斜螺旋階梯登頂（251 階，每梯次限額），可於官網預約 10:30 或 11:00 場次。
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="決定是否登塔／訂單號" data-field="memo" oninput="saveFieldDebounced('OP7', 'memo', this.value)" onblur="flushItemSync('OP7')">
+        <div class="meta-stamp" data-meta="OP7"></div>
+      </td>
+    </tr>
+
+    <tr data-id="OP8">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('OP8', this.checked)">
+        <span class="chk-label">已確認</span>
+      </td>
+      <td>
+        <span class="date-use">2027/01/29 (五) 10:30</span>
+        <span class="badge badge-later">當日現場買或前 2 天線上買</span>
+      </td>
+      <td><strong>【維洛納】維洛納古羅馬圓形競技場（Arena di Verona）＆ 茱麗葉故居陽台</strong></td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://museiverona.com/" target="_blank" rel="noopener noreferrer">🌐 維洛納市立博物館官網</a>
+        </div>
+        冬季平日現場購票順暢（茱麗葉故居若只想在中庭看銅像與陽台視當日管制，入屋內博物館則需線上購票）。
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="備註／訂單號" data-field="memo" oninput="saveFieldDebounced('OP8', 'memo', this.value)" onblur="flushItemSync('OP8')">
+        <div class="meta-stamp" data-meta="OP8"></div>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ==================== 7. 行前服務預約與廉航報到時限 ==================== -->
+<h2 id="sec-pretrip">七、 行前免費機接預約、證件申辦 ＆ 廉航線上預辦登機時限（共 5 項）</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>狀態</th>
+      <th>對應航班日期 ＆ 必辦開放／截止期限</th>
+      <th>待辦服務／報到項目</th>
+      <th>辦理網站連結 ＆ 關鍵操作注意事項</th>
+      <th>預約單號／完成備註</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr data-id="PR1">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('PR1', this.checked)">
+        <span class="chk-label">已辦妥</span>
+      </td>
+      <td>
+        <span class="date-use">去程：2027/01/17 (日) 約 19:45 出發赴桃機 T1<br>回程：2027/02/03 (三) 05:35 抵桃機 T1 接機</span>
+        <span class="badge badge-urgent">建議期限：2026/12/31–2027/01/03 前預約（寒假過年前大車搶手）</span>
+      </td>
+      <td>
+        <div class="item-title">預約 Kelly媽「中信華航璀璨無限卡」桃園機場來回免費專車接送（共 2 趟）</div>
+        確認剩餘免費次數（每年 2 次），並指定升級<strong>「大型七人座廂型車」</strong>以裝載 3 大人＋3 咖 29 吋大箱
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.youfirst.com.tw/ctbc/" target="_blank" rel="noopener noreferrer">🌐 中信卡機場接送（肯驛國際）預約網</a>
+          <a class="ext-link" href="https://www.ctbcbank.com/" target="_blank" rel="noopener noreferrer">🌐 中國信託網銀查詢權益次數</a>
+        </div>
+        <ul class="reason-list">
+          <li>一般四門轎車塞不下 3 咖 29 吋行李箱！預約時務必勾選<strong>加價升級七人座大車（通常僅補 NT$200–300 車型差額）</strong>，並留意農曆春節加成區間規定（2027 除夕為 2/5，2/3 清晨返台可能落入春節檔期，提早預約最穩）。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入去程／回程接送預約單號" data-field="memo" oninput="saveFieldDebounced('PR1', 'memo', this.value)" onblur="flushItemSync('PR1')">
+        <div class="meta-stamp" data-meta="PR1"></div>
+      </td>
+    </tr>
+
+    <tr data-id="PR2">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('PR2', this.checked)">
+        <span class="chk-label">已辦妥</span>
+      </td>
+      <td>
+        <span class="date-use">自駕使用期間：2027/01/24–01/27</span>
+        <span class="badge badge-soon">建議期限：2027/01/08 前至監理所臨櫃領照</span>
+      </td>
+      <td>
+        <div class="item-title">申辦主駕駛（Mo爸）中華民國國際駕照（若 Kelly媽 欲列第二駕駛可一併辦）</div>
+        現場 15 分鐘取件（規費 NT$250）
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.mvdis.gov.tw/" target="_blank" rel="noopener noreferrer">🌐 監理服務網申辦須知</a>
+        </div>
+        <ul class="reason-list">
+          <li>攜帶：身分證正本、台灣汽車駕照正本、護照（核對英文姓名拼寫一致）、近 2 年內 2 吋光面彩色大頭照 2 張、NT$250。出國時<strong>「台灣駕照正本＋國際駕照正本」兩本都要帶上飛機！</strong></li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="確認效期與已放隨身證件包" data-field="memo" oninput="saveFieldDebounced('PR2', 'memo', this.value)" onblur="flushItemSync('PR2')">
+        <div class="meta-stamp" data-meta="PR2"></div>
+      </td>
+    </tr>
+
+    <tr data-id="PR3">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('PR3', this.checked)">
+        <span class="chk-label">已辦妥</span>
+      </td>
+      <td>
+        <span class="date-use">航班：2027/01/17 CI 063 ＆ 02/02 CI 064</span>
+        <span class="badge badge-soon">建議期限：2027/01/05 前確認選位＆歐元現鈔</span>
+      </td>
+      <td>
+        <div class="item-title">華航兩筆商務艙訂位代號（59WN2I / DTUVQJ）TCP 同行註記與選位核對 ＋ 換小額歐元</div>
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.china-airlines.com/tw/zh" target="_blank" rel="noopener noreferrer">🌐 中華航空官網行程管理</a>
+        </div>
+        <ul class="reason-list">
+          <li>確認 Mo爸、Kelly媽、Peggy 來回商務艙座位已相鄰選妥，並請華航客服將兩組 PNR 做 TCP（To Complete Party）同行關聯註記；另兌換約 €300–400 歐元小鈔（€5/€10/€20）備付義大利各城飯店城市稅與小額攤販。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="填入來回商務艙座位號" data-field="memo" oninput="saveFieldDebounced('PR3', 'memo', this.value)" onblur="flushItemSync('PR3')">
+        <div class="meta-stamp" data-meta="PR3"></div>
+      </td>
+    </tr>
+
+    <tr data-id="PR4">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('PR4', this.checked)">
+        <span class="chk-label">已報到</span>
+      </td>
+      <td>
+        <span class="date-use">起飛時段：2027/01/20 (三) 19:20 FR 6515</span>
+        <span class="badge badge-urgent">已開放！截止期限：2027/01/20 17:20 前必完成（逾時罰 €55/人）</span>
+      </td>
+      <td>
+        <div class="item-title">Ryanair 瑞安航空 FR 6515（BUD ➔ CIA｜PNR: T474YC）線上預辦登機</div>
+        因已購買座位（19D / 19E / 19F），目前已開放提前 60 天免費線上報到！
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.ryanair.com/" target="_blank" rel="noopener noreferrer">🌐 Ryanair 官網／下載 App 報到</a>
+        </div>
+        <ul class="reason-list">
+          <li>現在或出發前即可登入 Ryanair App 輸入三人護照資料完成線上 Check-in 並截圖存妥電子登機證（非歐盟護照若 App 顯示需至櫃檯蓋 Visa Check 章或現已全面數位化驗證，只要「已完成線上報到」就不會被罰 €55 臨櫃報到費；當日 18:20 託運關櫃前完成掛行李）。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="確認已領妥 3 人電子登機證" data-field="memo" oninput="saveFieldDebounced('PR4', 'memo', this.value)" onblur="flushItemSync('PR4')">
+        <div class="meta-stamp" data-meta="PR4"></div>
+      </td>
+    </tr>
+
+    <tr data-id="PR5">
+      <td class="chk-cell">
+        <input type="checkbox" onchange="toggleRow('PR5', this.checked)">
+        <span class="chk-label">已報到</span>
+      </td>
+      <td>
+        <span class="date-use">起飛時段：2027/02/01 (一) 13:25 EJU5445</span>
+        <span class="badge badge-soon">2027/01/02 起開放免費報到！（02/01 11:25 截止）</span>
+      </td>
+      <td>
+        <div class="item-title">easyJet 易捷航空 EJU5445（LIN ➔ VIE｜PNR: KDWQDKK）免費線上預辦登機</div>
+        起飛前 30 天（即 2027/01/02）一開放立即辦理，提高三人免費自動連坐機率
+      </td>
+      <td>
+        <div class="links-bar">
+          <a class="ext-link" href="https://www.easyjet.com/en" target="_blank" rel="noopener noreferrer">🌐 easyJet 官網／下載 App 報到</a>
+        </div>
+        <ul class="reason-list">
+          <li>2027/01/02 登入 easyJet 輸入三人護照 API 資料完成線上報到，將電子登機證加入 Apple Wallet 並匯入手冊離線憑證箱。</li>
+        </ul>
+      </td>
+      <td class="memo-cell">
+        <input type="text" class="memo-input" placeholder="2027/01/02 後填入自動配位結果" data-field="memo" oninput="saveFieldDebounced('PR5', 'memo', this.value)" onblur="flushItemSync('PR5')">
+        <div class="meta-stamp" data-meta="PR5"></div>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="toast" id="toast">已儲存</div>
+
+<script>
+  // 預設綁定與《2027 布達佩斯＋義大利旅遊手帳》完全相同之 Google Apps Script 部署網址（密碼絕不寫入原始碼）
+  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxQqp0YhXtz5NmXu2QXQsVVT17VDKWQS2PZ8oxhAqYsx7UhJ-LlNGwn_fsGcfKC02Acsw/exec';
+
+  const STORAGE_KEY_STATE = 'eu2027_unbooked_checklist_v1';
+  const STORAGE_KEY_DIRTY = 'eu2027_unbooked_dirty_ids_v1';
+  const STORAGE_KEY_AUTH  = 'eu2027_purchase_auth_v1';
+  // 自動向下相容同網域（morris89779.github.io）旅遊手帳已存之統編密碼與成員設定
+  const HANDBOOK_CFG_KEYS = ['eu2027_v32_cfg', 'eu2027_v31_cfg', 'eu2027_v3_cfg'];
+
+  let state = {};
+  let dirtyIds = new Set();
+  let auth = { member: 'Mo爸', passcode: '', gasUrl: DEFAULT_GAS_URL };
+  let currentFilter = 'all';
+  let debounceTimers = {};
+  let isSyncing = false;
+  let lastPullTs = 0;
+
+  function loadLocalConfigAndState() {
+    // 1. 讀取本頁專屬設定，若無則自動繼承同網域旅遊手帳已登入過的統編密碼
+    let loadedAuth = null;
+    try {
+      const rawA = localStorage.getItem(STORAGE_KEY_AUTH);
+      if (rawA) loadedAuth = JSON.parse(rawA);
+    } catch (e) {}
+
+    if (!loadedAuth || !loadedAuth.passcode) {
+      for (let i = 0; i < HANDBOOK_CFG_KEYS.length; i++) {
+        try {
+          const rawH = localStorage.getItem(HANDBOOK_CFG_KEYS[i]);
+          if (rawH) {
+            const parsedH = JSON.parse(rawH);
+            if (parsedH && parsedH.passcode) {
+              loadedAuth = {
+                member: parsedH.member || 'Mo爸',
+                passcode: parsedH.passcode || '',
+                gasUrl: parsedH.gasUrl || DEFAULT_GAS_URL
+              };
+              break;
+            }
+          }
+        } catch (e) {}
+      }
+    }
+
+    if (loadedAuth) {
+      auth.member = loadedAuth.member || 'Mo爸';
+      auth.passcode = (loadedAuth.passcode || '').trim();
+      auth.gasUrl = (loadedAuth.gasUrl || DEFAULT_GAS_URL).trim() || DEFAULT_GAS_URL;
+    }
+
+    document.getElementById('selMember').value = auth.member;
+    document.getElementById('inpPasscode').value = ''; // 畫面預設不殘留明碼，已記憶時改用 placeholder 提示
+    if (auth.passcode) {
+      document.getElementById('inpPasscode').placeholder = '✅ 已記住統編密碼（可留白或重輸）';
+      document.getElementById('authPanel').classList.add('collapsed');
+    }
+    document.getElementById('inpGasUrl').value = auth.gasUrl;
+
+    // 2. 讀取本機狀態與待補傳佇列
+    try {
+      const rawS = localStorage.getItem(STORAGE_KEY_STATE);
+      state = rawS ? JSON.parse(rawS) : {};
+    } catch (e) { state = {}; }
+
+    try {
+      const rawD = localStorage.getItem(STORAGE_KEY_DIRTY);
+      const arr = rawD ? JSON.parse(rawD) : [];
+      dirtyIds = new Set(Array.isArray(arr) ? arr : []);
+    } catch (e) { dirtyIds = new Set(); }
+
+    renderAllRowsFromState();
+  }
+
+  function persistLocal() {
+    try {
+      localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY_DIRTY, JSON.stringify(Array.from(dirtyIds)));
+    } catch (e) {}
+    updateProgress();
+  }
+
+  function renderAllRowsFromState() {
+    const activeEl = document.activeElement;
+    const rows = document.querySelectorAll('tbody tr[data-id]');
+    rows.forEach(tr => {
+      const id = tr.getAttribute('data-id');
+      const item = state[id] || {};
+      const chk = tr.querySelector('input[type="checkbox"]');
+      if (chk) {
+        chk.checked = !!item.done;
+        tr.classList.toggle('is-done', !!item.done);
+      }
+      const sel = tr.querySelector('select[data-field="choice"]');
+      if (sel && sel !== activeEl) {
+        sel.value = item.choice || '';
+      }
+      const inp = tr.querySelector('input[data-field="memo"]');
+      if (inp && inp !== activeEl) {
+        inp.value = item.memo || '';
+      }
+      const metaEl = tr.querySelector('[data-meta="' + id + '"]');
+      if (metaEl) {
+        if (item.updatedBy || item.updatedAt) {
+          metaEl.textContent = '雲端紀錄：' + (item.updatedBy || '') + (item.updatedAt ? (' @ ' + item.updatedAt) : '');
+        } else {
+          metaEl.textContent = '';
+        }
+      }
+    });
+    updateProgress();
+    applyFilter();
+  }
+
+  function getRowTitle(id) {
+    const tr = document.querySelector('tr[data-id="' + id + '"]');
+    if (!tr) return id;
+    const t = tr.querySelector('.item-title') || tr.querySelector('strong');
+    return t ? t.textContent.trim().slice(0, 60) : id;
+  }
+
+  function setSyncPill(mode, text) {
+    const el = document.getElementById('syncPill');
+    if (!el) return;
+    el.className = 'sync-pill ' + mode;
+    el.textContent = text;
+  }
+
+  function toggleAuthPanel() {
+    document.getElementById('authPanel').classList.toggle('collapsed');
+  }
+
+  async function saveAuthAndSync() {
+    const mem = document.getElementById('selMember').value || 'Mo爸';
+    const typedPass = document.getElementById('inpPasscode').value.trim();
+    const url = document.getElementById('inpGasUrl').value.trim() || DEFAULT_GAS_URL;
+
+    auth.member = mem;
+    if (typedPass) auth.passcode = typedPass;
+    auth.gasUrl = url;
+
+    if (!auth.passcode) {
+      showToast('⚠️ 請先輸入通關密碼（公司統編）');
+      document.getElementById('inpPasscode').focus();
+      return;
+    }
+
+    try {
+      localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(auth));
+    } catch (e) {}
+
+    document.getElementById('inpPasscode').value = '';
+    document.getElementById('inpPasscode').placeholder = '✅ 已記住統編密碼（可留白或重輸）';
+
+    const ok = await syncFromCloud(true);
+    if (ok) {
+      document.getElementById('authPanel').classList.add('collapsed');
+    }
+  }
+
+  // 當打勾或切換下拉選單時：立即存本機並觸發雲端上傳
+  function toggleRow(id, checked) {
+    if (!state[id]) state[id] = {};
+    state[id].done = checked;
+    state[id].updatedBy = auth.member;
+    const tr = document.querySelector('tr[data-id="' + id + '"]');
+    if (tr) tr.classList.toggle('is-done', checked);
+    dirtyIds.add(id);
+    persistLocal();
+    applyFilter();
+    flushDirtyToCloud();
+  }
+
+  function saveFieldImmediate(id, field, val) {
+    if (!state[id]) state[id] = {};
+    state[id][field] = val;
+    state[id].updatedBy = auth.member;
+    dirtyIds.add(id);
+    persistLocal();
+    flushDirtyToCloud();
+  }
+
+  // 輸入文字框時：即時寫入本機防丟失，停手 750ms 後自動同步上雲端
+  function saveFieldDebounced(id, field, val) {
+    if (!state[id]) state[id] = {};
+    state[id][field] = val;
+    state[id].updatedBy = auth.member;
+    dirtyIds.add(id);
+    persistLocal();
+
+    if (auth.passcode) {
+      setSyncPill('sync-busy', '🟡 輸入中，待自動同步...');
+    }
+    if (debounceTimers[id]) clearTimeout(debounceTimers[id]);
+    debounceTimers[id] = setTimeout(() => {
+      delete debounceTimers[id];
+      flushDirtyToCloud();
+    }, 750);
+  }
+
+  function flushItemSync(id) {
+    if (debounceTimers[id]) {
+      clearTimeout(debounceTimers[id]);
+      delete debounceTimers[id];
+    }
+    if (dirtyIds.has(id)) {
+      flushDirtyToCloud();
+    }
+  }
+
+  // 將待同步項目以每批最多 4 筆透過 GET 安全送到 GAS（免預檢、iOS Safari 零掉包）
+  async function flushDirtyToCloud() {
+    if (!auth.passcode) {
+      setSyncPill('sync-local', '⚪ 未設密碼（已存本機）');
+      return false;
+    }
+    if (isSyncing || dirtyIds.size === 0) return true;
+
+    isSyncing = true;
+    setSyncPill('sync-busy', '🟡 雲端同步中...');
+
+    try {
+      const idsToPush = Array.from(dirtyIds);
+      const chunkSize = 4;
+      let latestServerItems = null;
+      let latestTime = '';
+
+      for (let i = 0; i < idsToPush.length; i += chunkSize) {
+        const slice = idsToPush.slice(i, i + chunkSize);
+        const batchPayload = slice.map(id => {
+          const it = state[id] || {};
+          return {
+            id: id,
+            title: getRowTitle(id),
+            done: !!it.done,
+            choice: it.choice || '',
+            memo: it.memo || '',
+            updatedBy: auth.member || 'Mo爸'
+          };
+        });
+
+        const qs = new URLSearchParams({
+          action: 'purchase_sync',
+          mode: 'batch',
+          passcode: auth.passcode,
+          itemsJson: JSON.stringify(batchPayload),
+          t: String(Date.now())
+        });
+
+        const res = await fetch(auth.gasUrl + '?' + qs.toString(), { method: 'GET', cache: 'no-store' });
+        const json = await res.json();
+
+        if (!json || !json.ok) {
+          throw new Error((json && json.error) ? json.error : '後台尚未貼上 purchase_sync 補丁或密碼錯誤');
+        }
+
+        slice.forEach(id => dirtyIds.delete(id));
+        latestServerItems = json.items || null;
+        latestTime = json.serverTime || '';
+      }
+
+      if (latestServerItems) {
+        mergeServerItems(latestServerItems);
+      }
+      persistLocal();
+      const nowLabel = latestTime || new Date().toTimeString().slice(0, 5);
+      setSyncPill('sync-ok', '🟢 雲端已同步 (' + nowLabel + ')');
+      isSyncing = false;
+      // 若同步期間使用者又敲了新字，接續補傳
+      if (dirtyIds.size > 0) {
+        setTimeout(flushDirtyToCloud, 200);
+      }
+      return true;
+    } catch (err) {
+      isSyncing = false;
+      persistLocal();
+      setSyncPill('sync-err', '🔴 同步失敗（待傳 ' + dirtyIds.size + ' 筆，點此重試）');
+      showToast('⚠️ 雲端同步失敗：' + err.message);
+      return false;
+    }
+  }
+
+  function mergeServerItems(serverItems) {
+    if (!serverItems || typeof serverItems !== 'object') return;
+    Object.keys(serverItems).forEach(id => {
+      // 若該列本機還有未送出的最新修改，保留本機版本不被舊值覆蓋
+      if (dirtyIds.has(id)) return;
+      state[id] = serverItems[id];
+    });
+    renderAllRowsFromState();
+  }
+
+  async function syncFromCloud(manualToast) {
+    if (!auth.passcode) {
+      setSyncPill('sync-local', '⚪ 未設密碼（點右側設定統編）');
+      if (manualToast) {
+        document.getElementById('authPanel').classList.remove('collapsed');
+        document.getElementById('inpPasscode').focus();
+        showToast('請先輸入公司統編通關密碼以啟用跨裝置同步');
+      }
+      return false;
+    }
+
+    // 先把本機尚未送出的變更推上去
+    if (dirtyIds.size > 0) {
+      return await flushDirtyToCloud();
+    }
+
+    if (isSyncing) return false;
+    isSyncing = true;
+    setSyncPill('sync-busy', '🟡 讀取雲端進度...');
+
+    try {
+      const qs = new URLSearchParams({
+        action: 'purchase_sync',
+        mode: 'read',
+        passcode: auth.passcode,
+        t: String(Date.now())
+      });
+      const res = await fetch(auth.gasUrl + '?' + qs.toString(), { method: 'GET', cache: 'no-store' });
+      const json = await res.json();
+
+      if (!json || !json.ok) {
+        throw new Error((json && json.error) ? json.error : '後台尚未加入 purchase_sync 支援');
+      }
+
+      // 防呆：若後台尚未裝補丁而回傳了原本手冊的 data 物件（不含 items），主動提醒使用者貼上後台小補丁
+      if (json.items === undefined) {
+        throw new Error('請先在試算表 Apps Script 貼上 PurchaseChecklist 同步小補丁並建立新版本部署');
+      }
+
+      const serverItems = json.items || {};
+      const serverCount = Object.keys(serverItems).length;
+      const localKeys = Object.keys(state).filter(k => {
+        const it = state[k];
+        return it && (it.done || it.choice || it.memo);
+      });
+
+      isSyncing = false;
+      lastPullTs = Date.now();
+
+      // 若雲端試算表是全新的空表，而這台電腦本機已有先前填過的進度，自動把本機進度上傳初始化雲端表！
+      if (serverCount === 0 && localKeys.length > 0) {
+        localKeys.forEach(k => dirtyIds.add(k));
+        persistLocal();
+        await flushDirtyToCloud();
+        showToast('☁️ 已自動將本機既有 ' + localKeys.length + ' 筆進度上傳至雲端試算表！');
+        return true;
+      }
+
+      mergeServerItems(serverItems);
+      persistLocal();
+      const nowLabel = json.serverTime || new Date().toTimeString().slice(0, 5);
+      setSyncPill('sync-ok', '🟢 雲端已同步 (' + nowLabel + ')');
+      if (manualToast) showToast('✅ 已從雲端試算表同步最新進度！');
+      return true;
+    } catch (err) {
+      isSyncing = false;
+      setSyncPill('sync-err', '🔴 連線異常（點此重試）');
+      if (manualToast) showToast('⚠️ ' + err.message);
+      return false;
+    }
+  }
+
+  async function pushAllLocalToCloud() {
+    if (!auth.passcode) {
+      showToast('請先輸入通關密碼並按連線');
+      return;
+    }
+    const keys = Object.keys(state).filter(k => {
+      const it = state[k];
+      return it && (it.done || it.choice || it.memo);
+    });
+    if (keys.length === 0) {
+      showToast('目前本機尚無任何已勾選或填寫的資料');
+      return;
+    }
+    keys.forEach(k => dirtyIds.add(k));
+    persistLocal();
+    const ok = await flushDirtyToCloud();
+    if (ok) showToast('☁️ 已將本機 ' + keys.length + ' 筆紀錄全數寫入雲端試算表！');
+  }
+
+  function updateProgress() {
+    const rows = document.querySelectorAll('tbody tr[data-id]');
+    let doneCount = 0;
+    rows.forEach(tr => {
+      const id = tr.getAttribute('data-id');
+      if (state[id] && state[id].done) doneCount++;
+    });
+    const el = document.getElementById('progressStat');
+    if (el) el.textContent = '已完成 ' + doneCount + ' / ' + rows.length + ' 項';
+  }
+
+  function setFilter(mode) {
+    currentFilter = mode;
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-filter') === mode);
+    });
+    applyFilter();
+  }
+
+  function applyFilter() {
+    const rows = document.querySelectorAll('tbody tr[data-id]');
+    rows.forEach(tr => {
+      const id = tr.getAttribute('data-id');
+      const isDone = !!(state[id] && state[id].done);
+      let hide = false;
+      if (currentFilter === 'todo' && isDone) hide = true;
+      if (currentFilter === 'done' && !isDone) hide = true;
+      tr.classList.toggle('hidden-row', hide);
+    });
+  }
+
+  function copyDoneSummary() {
+    const rows = document.querySelectorAll('tbody tr[data-id]');
+    const lines = ['【2027 布達佩斯＋義大利｜新完成訂購回報清單】'];
+    let count = 0;
+    rows.forEach(tr => {
+      const id = tr.getAttribute('data-id');
+      const item = state[id] || {};
+      if (item.done || (item.memo && item.memo.trim() !== '') || (item.choice && item.choice !== '')) {
+        const title = getRowTitle(id);
+        const status = item.done ? '🟢 已訂妥' : '🟡 處理中';
+        const choiceTxt = item.choice ? ('｜選定：' + item.choice) : '';
+        const memoTxt = item.memo ? ('｜訂單/備註：' + item.memo) : '';
+        lines.push('- [' + id + '] ' + status + '｜' + title + choiceTxt + memoTxt);
+        count++;
+      }
+    });
+    if (count === 0) {
+      showToast('目前尚無已勾選或已填入代號的項目');
+      return;
+    }
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+      showToast('📋 已複製 ' + count + ' 筆進度摘要！可直接貼回 Gemini 更新母檔');
+    }).catch(() => {
+      prompt('請手動複製以下進度摘要：', lines.join('\n'));
+    });
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'eu2027_booking_progress_backup.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('💾 已下載進度備份檔');
+  }
+
+  function importBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (parsed && typeof parsed === 'object') {
+          state = parsed;
+          Object.keys(state).forEach(k => dirtyIds.add(k));
+          persistLocal();
+          renderAllRowsFromState();
+          showToast('📂 備份匯入成功！');
+          if (auth.passcode) {
+            await flushDirtyToCloud();
+          }
+        }
+      } catch (err) {
+        alert('備份檔格式不正確');
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2800);
+  }
+
+  // 切換回此分頁或手機喚醒時，若距離上次同步超過 15 秒，自動靜默拉取其他裝置的最新進度
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && auth.passcode && (Date.now() - lastPullTs > 15000)) {
+      syncFromCloud(false);
+    }
+  });
+  window.addEventListener('online', () => {
+    if (auth.passcode && dirtyIds.size > 0) flushDirtyToCloud();
+  });
+
+  window.addEventListener('DOMContentLoaded', () => {
+    loadLocalConfigAndState();
+    if (auth.passcode) {
+      syncFromCloud(false);
+    }
+  });
+</script>
+
+</body>
+</html>
