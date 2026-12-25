@@ -1,16 +1,14 @@
 {
-  "name": "2027 歐洲家庭旅遊手帳",
-  "short_name": "歐洲手帳",
-  "description": "Mo爸・Kelly媽・Peggy 2027/1/17–2/3 歐洲17天日系摺頁旅遊手帳",
-  "start_url": "./index.html?v=310",
+  "name": "2027 布達佩斯＋義大利旅遊手帳",
+  "short_name": "布達義大利",
+  "start_url": "./index.html?v=320",
   "scope": "./",
   "display": "standalone",
   "background_color": "#FAF7F0",
   "theme_color": "#FAF7F0",
-  "orientation": "any",
   "icons": [
     {
-      "src": "apple-touch-icon.png?v=310",
+      "src": "apple-touch-icon.png?v=320",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any maskable"
