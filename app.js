@@ -1,5 +1,5 @@
 /* ==========================================================================
-   2027 布達佩斯＋義大利旅遊手帳 V3.2 — 核心互動、雙模式地圖、離線保險箱與 GAS 五端同步
+   2027 布達佩斯＋義大利旅遊手帳 V3.2.1 — 核心互動、雙模式地圖、離線保險箱與 GAS 五端同步
    ========================================================================== */
 (function () {
   'use strict';
@@ -7,6 +7,8 @@
   const LEGACY_KEY_DATA = 'eu2027_v31_data';
   const LEGACY_KEY_CFG = 'eu2027_v31_cfg';
   const LEGACY_KEY_QUEUE = 'eu2027_v31_queue';
+  const FALLBACK_VER_KEY = 'eu2027_v32_fb_ver';
+  const CURRENT_FB_VER = '321';
 
   const HUF_TO_EUR = 0.0026;
   const EUR_TO_TWD = 35.5;
@@ -81,26 +83,109 @@
     return '09:00';
   }
 
-  function singlePointNavUrl(lat, lng, fallbackQuery) {
+  /**
+   * #1 修復：嚴格檢查經緯度是否有效（排除 null、空字串與 0,0 非洲外海假座標）
+   */
+  function hasValidCoords(lat, lng) {
+    if (lat === null || lat === undefined || lat === '' || lng === null || lng === undefined || lng === '') {
+      return false;
+    }
+    if (typeof lat === 'boolean' || typeof lng === 'boolean') return false;
     const nLat = Number(lat);
     const nLng = Number(lng);
-    if (Number.isFinite(nLat) && Number.isFinite(nLng) && (Math.abs(nLat) > 0.001 || Math.abs(nLng) > 0.001)) {
-      return `https://www.google.com/maps/dir/?api=1&destination=${nLat},${nLng}`;
+    return Number.isFinite(nLat) && Number.isFinite(nLng) && (Math.abs(nLat) > 0.001 || Math.abs(nLng) > 0.001);
+  }
+
+  /**
+   * #9 解法 B：識別 D16 (2/2–2/3) 隔日清晨台灣桃園抵台項目
+   */
+  function isD16NextDayTwStop(s) {
+    if (!s) return false;
+    const idx = Number(s.dayIndex);
+    const dLbl = String(s.dateLabel || '');
+    if (idx !== 16 && !dLbl.includes('2/3')) return false;
+    const combined = `${s.title || ''} ${s.mapQuery || ''}`;
+    if (/2\/3|02\/03|桃園|抵台|返家|Taoyuan|TPE/i.test(combined)) return true;
+    const hh = parseInt(cleanHHmm(s.time).split(':')[0], 10);
+    return Number.isFinite(hh) && hh < 6;
+  }
+
+  function compareStopsChronological(a, b) {
+    const dDiff = Number(a.dayIndex || 0) - Number(b.dayIndex || 0);
+    if (dDiff !== 0) return dDiff;
+    const nextA = isD16NextDayTwStop(a) ? 1 : 0;
+    const nextB = isD16NextDayTwStop(b) ? 1 : 0;
+    if (nextA !== nextB) return nextA - nextB;
+    return cleanHHmm(a.time).localeCompare(cleanHHmm(b.time));
+  }
+
+  /**
+   * #1 修復：為無座標站點推導純淨城市／國家搜尋輔助字（絕不使用含「競技場／維洛納➔米蘭」的主題欄）
+   */
+  function inferCleanSearchRegion(stop) {
+    if (!stop) return '';
+    const d = Number(stop.dayIndex || 0);
+    const detailTxt = `${stop.title || ''} ${stop.detail || ''}`;
+    if (/米蘭|Milan|Milano|Navigli|Brera|Duomo di Milano/i.test(detailTxt)) return 'Milano, Italy';
+    if (/維洛納|Verona/i.test(detailTxt)) return 'Verona, Italy';
+    if (/威尼斯|Venice|Venezia|Mestre|梅斯特雷|Burano|Murano/i.test(detailTxt)) return 'Venezia, Italy';
+    if (/佛羅倫斯|Florence|Firenze/i.test(detailTxt)) return 'Firenze, Italy';
+    if (/西恩納|Siena/i.test(detailTxt)) return 'Siena, Italy';
+    if (/比薩|Pisa/i.test(detailTxt)) return 'Pisa, Italy';
+    if (/羅馬|梵蒂岡|Rome|Roma|Vatican|Monti|Trastevere/i.test(detailTxt)) return 'Roma, Italy';
+    if (/布達佩斯|Budapest/i.test(detailTxt)) return 'Budapest, Hungary';
+    if (/維也納|Vienna|Wien/i.test(detailTxt)) return 'Wien, Austria';
+    if (/桃園|台北|Taiwan|Taoyuan/i.test(detailTxt)) return 'Taiwan';
+
+    if (d === 0) return 'Taiwan';
+    if (d === 1 || d === 2) return 'Budapest, Hungary';
+    if (d === 3) return cleanHHmm(stop.time) >= '19:30' ? 'Roma, Italy' : 'Budapest, Hungary';
+    if (d >= 4 && d <= 6) return 'Roma, Italy';
+    if (d === 7 || d === 8 || d === 10 || d === 12 || d === 14) return 'Italy';
+    if (d === 9) return 'Firenze, Italy';
+    if (d === 11) return 'Venezia, Italy';
+    if (d === 13) return 'Milano, Italy';
+    if (d === 15) return cleanHHmm(stop.time) >= '13:30' ? 'Wien, Austria' : 'Milano, Italy';
+    if (d === 16) return isD16NextDayTwStop(stop) ? 'Taiwan' : 'Wien, Austria';
+    return '';
+  }
+
+  function buildStopSearchQuery(stop) {
+    if (!stop) return '';
+    const base = String(stop.mapQuery || stop.title || '').trim();
+    if (!base) return '';
+    const hasRegion = /Hungary|Italy|Italia|Austria|Taiwan|Budapest|Rome|Roma|Vatican|Florence|Firenze|Venice|Venezia|Mestre|Verona|Milan|Milano|Vienna|Wien|Pisa|Siena|Maranello|Bagnoregio|Burano|Murano|Serravalle|桃園|台北|布達佩斯|羅馬|梵蒂岡|佛羅倫斯|威尼斯|梅斯特雷|維洛納|米蘭|維也納|西恩納|比薩/i.test(base);
+    if (hasRegion) return base;
+    const region = inferCleanSearchRegion(stop);
+    return region ? `${base}, ${region}` : base;
+  }
+
+  function singlePointNavUrl(lat, lng, fallbackQuery) {
+    if (hasValidCoords(lat, lng)) {
+      return `https://www.google.com/maps/dir/?api=1&destination=${Number(lat)},${Number(lng)}`;
     }
     if (fallbackQuery && String(fallbackQuery).trim()) {
-      return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(String(fallbackQuery).trim())}`;
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(String(fallbackQuery).trim())}`;
     }
     return 'https://www.google.com/maps';
   }
 
+  function buildStopNavUrl(stop) {
+    if (!stop) return 'https://www.google.com/maps';
+    if (hasValidCoords(stop.lat, stop.lng)) {
+      return `https://www.google.com/maps/dir/?api=1&destination=${Number(stop.lat)},${Number(stop.lng)}`;
+    }
+    return singlePointNavUrl(null, null, buildStopSearchQuery(stop));
+  }
+
   function normalizeChatNavUrl(lk) {
     if (!lk) return 'https://www.google.com/maps';
-    if (lk.lat != null && lk.lng != null && Number.isFinite(Number(lk.lat)) && Number.isFinite(Number(lk.lng))) {
+    if (hasValidCoords(lk.lat, lk.lng)) {
       return `https://www.google.com/maps/dir/?api=1&destination=${Number(lk.lat)},${Number(lk.lng)}`;
     }
-    const raw = String(lk.navUrl || lk.url || '');
+    const raw = String(lk.navUrl || lk.url || '').trim();
     const coordMatch = raw.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
-    if (coordMatch) {
+    if (coordMatch && hasValidCoords(coordMatch[1], coordMatch[2])) {
       return `https://www.google.com/maps/dir/?api=1&destination=${coordMatch[1]},${coordMatch[2]}`;
     }
     if (raw.startsWith('http')) return raw;
@@ -156,7 +241,7 @@
     });
   }
 
-  /* ---------- 本機儲存與 V3.1 無縫升級相容 ---------- */
+  /* ---------- 本機儲存與 V3.1 / V3.2 無縫升級相容 ---------- */
   function ensureMinimumFallbackCollections(target) {
     const fb = deepClone(FALLBACK_DATA);
     ['itinerary', 'expenses', 'bookings', 'checklist', 'emergency', 'discussion', 'pendingProposals'].forEach((k) => {
@@ -164,28 +249,10 @@
     });
     if (target.itinerary.length === 0) target.itinerary = fb.itinerary;
     if (target.expenses.length === 0) target.expenses = fb.expenses;
-
-    const mergeByKey = (arr, defaults, minLen, matchFn) => {
-      if (arr.length >= minLen) return;
-      defaults.forEach((defItem) => {
-        if (!arr.some((x) => matchFn(x, defItem))) {
-          arr.push(defItem);
-        }
-      });
-    };
-
-    mergeByKey(target.bookings, fb.bookings, 11, (a, b) =>
-      a.id === b.id || (a.code && a.code !== '待訂' && a.code === b.code) || a.title === b.title
-    );
-    mergeByKey(target.checklist, fb.checklist, 11, (a, b) =>
-      a.id === b.id || a.title === b.title
-    );
-    mergeByKey(target.emergency, fb.emergency, 14, (a, b) =>
-      a.id === b.id || (a.phone && a.phone === b.phone && a.title === b.title)
-    );
-    if (target.discussion.length === 0) {
-      target.discussion = fb.discussion;
-    }
+    if (target.bookings.length === 0) target.bookings = fb.bookings;
+    if (target.checklist.length === 0) target.checklist = fb.checklist;
+    if (target.emergency.length === 0) target.emergency = fb.emergency;
+    if (target.discussion.length === 0) target.discussion = fb.discussion;
     return target;
   }
 
@@ -216,10 +283,13 @@
       state.queue = [];
     }
 
-    // 3. 讀取手帳資料（若無 V3.2 則繼承 V3.1 並自動補齊 V3.2 預設清單）
+    // 3. 讀取手帳資料（若尚未設密碼且無離線佇列、但底稿版號為舊版，自動換上 V3.2.1 最新離線底稿）
     try {
+      const savedFbVer = localStorage.getItem(FALLBACK_VER_KEY) || '';
       const rawV32 = localStorage.getItem(STORAGE_KEY_DATA);
-      if (rawV32) {
+      if (!state.cfg.passcode && state.queue.length === 0 && savedFbVer !== CURRENT_FB_VER) {
+        state.data = ensureMinimumFallbackCollections(deepClone(FALLBACK_DATA));
+      } else if (rawV32) {
         state.data = ensureMinimumFallbackCollections(JSON.parse(rawV32));
       } else {
         const rawV31 = localStorage.getItem(LEGACY_KEY_DATA);
@@ -229,6 +299,7 @@
           state.data = ensureMinimumFallbackCollections(deepClone(FALLBACK_DATA));
         }
       }
+      localStorage.setItem(FALLBACK_VER_KEY, CURRENT_FB_VER);
     } catch (e) {
       state.data = ensureMinimumFallbackCollections(deepClone(FALLBACK_DATA));
     }
@@ -447,7 +518,6 @@
       }
     });
 
-    // 右摺地圖在 today 與 itinerary 皆保持展開顯示當日（或 D0）方位圖，讓 iPhone Duo 橫向雙頁不留空
     const rightFold = $('rightMapFold');
     if (rightFold) {
       rightFold.hidden = !(target === 'today' || target === 'itinerary');
@@ -520,7 +590,6 @@
     const statsBox = $('todayStatsBox');
     if (!heroBox || !state.data) return;
 
-    // 1. 和紙膠帶倒數／當日主看板
     const now = new Date();
     const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const startMid = new Date(2027, 0, 17); // 2027-01-17
@@ -541,7 +610,7 @@
       subHtml = `點選下方按鈕可立即查看今日路線地圖，或在討論室傳定位呼叫喵特助。`;
     } else if (diffDays > 0) {
       const dm0 = DAYS_META[state.currentDay] || DAYS_META[0];
-      kickerHtml = `🐾 2027/01/17 – 02/02 布達佩斯＋義大利 17 日`;
+      kickerHtml = `🐾 2027/01/17 – 02/03 布達佩斯＋義大利 17 日`;
       headlineHtml = `距離 2027/1/17 維也納出發還有 ${diffDays} 天（行前衝刺期）`;
       subHtml = `目前預覽：Day ${dm0.idx}（${esc(dm0.date)}・${esc(dm0.city)}）｜ 三人同行：Mo爸、Kelly媽、Peggy`;
     } else {
@@ -560,13 +629,12 @@
       </div>
     `;
 
-    // 2. 重要時限提醒卡（未打勾預辦登機必辦項 ＋ important === true 關鍵行程）
     if (deadlinesBox) {
       const cards = [];
       const urgentChecks = (state.data.checklist || []).filter((c) => {
         if (c.done) return false;
         const txt = `${c.group || ''} ${c.title || ''}`;
-        return /預辦登機|報到|Ryanair|easyJet|CI063|三證|護照|預訂/i.test(txt);
+        return /預辦登機|報到|Ryanair|easyJet|CI063|三證|護照|預訂|旅平險|MID/i.test(txt);
       });
 
       urgentChecks.slice(0, 4).forEach((c) => {
@@ -584,14 +652,16 @@
 
       const impStops = (state.data.itinerary || [])
         .filter((s) => s.important === true)
-        .sort((a, b) => (Number(a.dayIndex) - Number(b.dayIndex)) || cleanHHmm(a.time).localeCompare(cleanHHmm(b.time)));
+        .slice()
+        .sort(compareStopsChronological);
 
       impStops.slice(0, 6).forEach((s) => {
         const dm = DAYS_META[s.dayIndex] || { date: s.dateLabel || '', city: s.city || '' };
+        const dispDate = isD16NextDayTwStop(s) ? '2/3 (三)' : dm.date;
         cards.push(`
           <div class="deadline-card" data-action="jump-day" data-day="${Number(s.dayIndex)}">
             <div class="stop-top-row">
-              <span class="badge badge-terra">⏰ 關鍵時限｜Day ${Number(s.dayIndex)}（${esc(dm.date)}）</span>
+              <span class="badge badge-terra">⏰ 關鍵時限｜Day ${Number(s.dayIndex)}（${esc(dispDate)}）</span>
               <span class="stop-time">${esc(cleanHHmm(s.time))}</span>
             </div>
             <div class="deadline-title">${esc(s.title)}</div>
@@ -605,7 +675,6 @@
         : `<div class="zakka-card">🎉 目前所有預辦登機與必辦時限皆已確認完畢！</div>`;
     }
 
-    // 3. 歐洲實戰 5 大快捷跳板
     if (shortcutsBox) {
       shortcutsBox.innerHTML = `
         <button type="button" class="shortcut-tile" data-action="shortcut-ztl">
@@ -625,13 +694,12 @@
           <span class="shortcut-tile-sub">執行 forceCheck 同步最新雲端母檔與提案</span>
         </button>
         <button type="button" class="shortcut-tile" data-action="shortcut-emergency">
-          <span>🧰 緊急救難 ＆ 6 家信用卡海外掛失專線</span>
-          <span class="shortcut-tile-sub">歐盟 112、駐外館處、旅平險一鍵直撥</span>
+          <span>🧰 緊急救難 ＆ 主力信用卡海外掛失專線</span>
+          <span class="shortcut-tile-sub">歐盟 112、駐外館處、安達旅平險一鍵直撥</span>
         </button>
       `;
     }
 
-    // 4. 準備與花費速覽
     if (statsBox) {
       const bks = state.data.bookings || [];
       const bkOk = bks.filter((b) => isBookingConfirmed(b.status)).length;
@@ -662,7 +730,7 @@
     return (state.data.itinerary || [])
       .filter((s) => Number(s.dayIndex) === idx)
       .slice()
-      .sort((a, b) => cleanHHmm(a.time).localeCompare(cleanHHmm(b.time)));
+      .sort(compareStopsChronological);
   }
 
   function selectDay(dayIdx) {
@@ -706,9 +774,9 @@
     const titleEl = $('dayTitle');
     const subEl = $('daySub');
     if (titleEl) titleEl.textContent = `Day ${dm.idx}｜${dm.city}`;
-    if (subEl) subEl.textContent = `${dm.date}（${DAY_ISO_DATES[dIdx] || ''}）・共 ${stops.length} 個停靠站`;
+    const isoText = dIdx === 16 ? '2027-02-02 ～ 02-03' : (DAY_ISO_DATES[dIdx] || '');
+    if (subEl) subEl.textContent = `${dm.date}（${isoText}）・共 ${stops.length} 個停靠站`;
 
-    // ZTL 嚴格僅在 dayIndex 為 7, 8, 9, 10 顯示
     const ztlBox = $('ztlBox');
     if (ztlBox) {
       const allowedZtlDays = [7, 8, 9, 10];
@@ -752,17 +820,14 @@
     listEl.innerHTML = stops
       .map((s, idx) => {
         const hhmm = cleanHHmm(s.time);
-        const navUrl = singlePointNavUrl(s.lat, s.lng, s.mapQuery || `${s.city || ''} ${s.title || ''}`);
+        const navUrl = buildStopNavUrl(s);
+        const isNextDayTw = isD16NextDayTwStop(s);
+        const nextDayBadge = isNextDayTw ? `<span class="badge badge-sage">隔日 2/3（台灣時間）</span>` : '';
+
         let distBadge = '';
-        if (idx > 0) {
+        if (idx > 0 && !isNextDayTw) {
           const prev = stops[idx - 1];
-          if (
-            Number.isFinite(Number(prev.lat)) &&
-            Number.isFinite(Number(prev.lng)) &&
-            Number.isFinite(Number(s.lat)) &&
-            Number.isFinite(Number(s.lng)) &&
-            Math.abs(Number(s.lat)) > 0.001
-          ) {
+          if (hasValidCoords(prev.lat, prev.lng) && hasValidCoords(s.lat, s.lng)) {
             const dStr = fmtDist(haversineMeters(Number(prev.lat), Number(prev.lng), Number(s.lat), Number(s.lng)));
             if (dStr) distBadge = `<span class="badge">距上站 ${esc(dStr)}</span>`;
           }
@@ -773,6 +838,7 @@
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <span class="stop-num-badge">${idx + 1}</span>
                 <span class="stop-time">${esc(hhmm)}</span>
+                ${nextDayBadge}
                 ${s.transport ? `<span class="transport-badge">${esc(s.transport)}</span>` : ''}
                 ${s.important ? `<span class="badge badge-terra">⭐ 必看時限</span>` : ''}
                 ${distBadge}
@@ -792,14 +858,13 @@
   function buildFullDayRouteUrl(dayIdx) {
     const stops = getDayStops(dayIdx);
     const pts = stops
+      .filter((s) => !isD16NextDayTwStop(s))
       .map((s) => {
-        const lat = Number(s.lat);
-        const lng = Number(s.lng);
-        if (Number.isFinite(lat) && Number.isFinite(lng) && (Math.abs(lat) > 0.001 || Math.abs(lng) > 0.001)) {
-          return `${lat},${lng}`;
+        if (hasValidCoords(s.lat, s.lng)) {
+          return `${Number(s.lat)},${Number(s.lng)}`;
         }
-        if (s.mapQuery) return encodeURIComponent(s.mapQuery);
-        return '';
+        const q = buildStopSearchQuery(s);
+        return q ? encodeURIComponent(q) : '';
       })
       .filter(Boolean);
 
@@ -822,10 +887,11 @@
         num: i + 1,
         title: s.title || `站點 ${i + 1}`,
         time: cleanHHmm(s.time),
+        validCoord: hasValidCoords(s.lat, s.lng),
         lat: Number(s.lat),
         lng: Number(s.lng)
       }))
-      .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) && (Math.abs(p.lat) > 0.001 || Math.abs(p.lng) > 0.001));
+      .filter((p) => p.validCoord);
 
     const W = 520;
     const H = 310;
@@ -836,7 +902,7 @@
       box.innerHTML = `
         <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
           <rect width="${W}" height="${H}" fill="#F6F1E6"/>
-          <text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#5C5147" font-size="18" font-weight="700">本日為長途飛行／彈性移動日（無固定座標點）</text>
+          <text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#5C5147" font-size="18" font-weight="700">本日為長途飛行／彈性移動日（點卡片導航可直接搜尋）</text>
         </svg>`;
       return;
     }
@@ -875,7 +941,6 @@
       y: H - (offsetY + (p.lat - minLat) * scale)
     }));
 
-    // 背景柔和方格線
     let gridLines = '';
     for (let gx = 26; gx < W; gx += 26) {
       gridLines += `<line x1="${gx}" y1="0" x2="${gx}" y2="${H}" stroke="rgba(180,162,138,0.25)" stroke-width="1"/>`;
@@ -884,7 +949,6 @@
       gridLines += `<line x1="0" y1="${gy}" x2="${W}" y2="${gy}" stroke="rgba(180,162,138,0.25)" stroke-width="1"/>`;
     }
 
-    // 連線與 Haversine 距離標籤（放大字級至 15px 清晰易讀）
     let edgesSvg = '';
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1];
@@ -903,7 +967,6 @@
       }
     }
 
-    // 編號圓點與站名標籤（SVG 內字級放大至 15.5px–16px）
     let nodesSvg = '';
     pts.forEach((p, idx) => {
       const shortTitle = p.title.length > 10 ? p.title.slice(0, 10) + '…' : p.title;
@@ -922,7 +985,6 @@
       <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="手繪方位路線圖">
         <rect width="${W}" height="${H}" fill="#F6F1E6"/>
         ${gridLines}
-        <!-- 指北針標章 -->
         <g transform="translate(${W - 48}, 28)">
           <rect x="-32" y="-16" width="64" height="32" rx="16" fill="#FFFEFA" stroke="#B09F88" stroke-width="1.5"/>
           <text x="0" y="6" text-anchor="middle" fill="#B85D43" font-size="15.5" font-weight="800">▲ 北</text>
@@ -962,14 +1024,15 @@
 
     const valid = stops
       .map((s, i) => ({
+        rawStop: s,
         num: i + 1,
         title: s.title || '',
         time: cleanHHmm(s.time),
+        validCoord: hasValidCoords(s.lat, s.lng),
         lat: Number(s.lat),
-        lng: Number(s.lng),
-        mapQuery: s.mapQuery || ''
+        lng: Number(s.lng)
       }))
-      .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) && (Math.abs(p.lat) > 0.001 || Math.abs(p.lng) > 0.001));
+      .filter((p) => p.validCoord);
 
     if (valid.length === 0) {
       mapInst.setView([46.2, 14.5], 5);
@@ -987,7 +1050,7 @@
         iconSize: [30, 30],
         iconAnchor: [15, 15]
       });
-      const navUrl = singlePointNavUrl(p.lat, p.lng, p.mapQuery || p.title);
+      const navUrl = buildStopNavUrl(p.rawStop);
       window.L.marker(ll, { icon })
         .bindPopup(
           `<div style="font-size:16px;line-height:1.5;"><strong>${p.num}. ${esc(p.title)}</strong><br>🕒 ${esc(p.time)}<br><a href="${esc(navUrl)}" target="_blank" rel="noopener" style="font-weight:800;color:#5F7462;">📍 開啟 Google 單點導航</a></div>`
@@ -1030,18 +1093,18 @@
       drawOsmMap('landscape', stops);
     }
 
-    // 右摺下方當日停靠順序清單
     const stopListEl = $('landscapeStopList');
     if (stopListEl) {
       if (stops.length === 0) {
-        stopListEl.innerHTML = `<div class="pane-desc">本日無固定停靠座標點</div>`;
+        stopListEl.innerHTML = `<div class="pane-desc">本日無固定停靠站點</div>`;
       } else {
         stopListEl.innerHTML = stops
           .map((s, idx) => {
-            const navUrl = singlePointNavUrl(s.lat, s.lng, s.mapQuery || s.title);
+            const navUrl = buildStopNavUrl(s);
+            const nextTag = isD16NextDayTwStop(s) ? ' (2/3)' : '';
             return `
               <a class="landscape-stop-item" href="${esc(navUrl)}" target="_blank" rel="noopener">
-                <span><strong>${idx + 1}. ${esc(cleanHHmm(s.time))}</strong> ${esc(s.title)}</span>
+                <span><strong>${idx + 1}. ${esc(cleanHHmm(s.time))}${nextTag}</strong> ${esc(s.title)}</span>
                 <span class="badge badge-sage">📍 導航</span>
               </a>`;
           })
@@ -1054,7 +1117,6 @@
     const list = state.data.itinerary || [];
     const existing = stopId ? list.find((x) => String(x.id) === String(stopId)) : null;
     const dIdx = existing ? Number(existing.dayIndex) : Number(state.currentDay);
-    const dm = DAYS_META[dIdx] || { idx: dIdx, date: '', city: '' };
 
     state.editorCtx = { kind: 'stop', id: existing ? existing.id : null };
     $('editorTitle').textContent = existing ? '✎ 編輯行程站點' : `＋ 新增 Day ${dIdx} 行程站點`;
@@ -1063,6 +1125,8 @@
     const dayOpts = DAYS_META.map(
       (d) => `<option value="${d.idx}"${Number(d.idx) === dIdx ? ' selected' : ''}>Day ${d.idx}｜${esc(d.date)} ${esc(d.city)}</option>`
     ).join('');
+
+    const hasCoord = existing && hasValidCoords(existing.lat, existing.lng);
 
     $('editorBody').innerHTML = `
       <div class="form-group">
@@ -1086,22 +1150,22 @@
         <textarea id="st-detail" class="zakka-input" rows="3" placeholder="門票、停車或必吃提醒…">${esc(existing ? existing.detail || '' : '')}</textarea>
       </div>
       <div class="form-group">
-        <label class="form-label" for="st-mapq">Google 導航關鍵字（或座標）</label>
-        <input type="text" id="st-mapq" class="zakka-input" value="${esc(existing ? existing.mapQuery || '' : '')}" placeholder="例：Duomo di Firenze">
+        <label class="form-label" for="st-mapq">Google 導航關鍵字（建議填「店名＋城市」，免填座標也能精準導航）</label>
+        <input type="text" id="st-mapq" class="zakka-input" value="${esc(existing ? existing.mapQuery || '' : '')}" placeholder="例：Trattoria Luzzi, Rome">
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <div class="form-group">
-          <label class="form-label" for="st-lat">緯度 Lat（選填）</label>
-          <input type="number" step="any" id="st-lat" class="zakka-input" value="${existing && existing.lat != null ? esc(existing.lat) : ''}">
+          <label class="form-label" for="st-lat">緯度 Lat（選填，可留白）</label>
+          <input type="number" step="any" id="st-lat" class="zakka-input" value="${hasCoord ? esc(existing.lat) : ''}">
         </div>
         <div class="form-group">
-          <label class="form-label" for="st-lng">經度 Lng（選填）</label>
-          <input type="number" step="any" id="st-lng" class="zakka-input" value="${existing && existing.lng != null ? esc(existing.lng) : ''}">
+          <label class="form-label" for="st-lng">經度 Lng（選填，可留白）</label>
+          <input type="number" step="any" id="st-lng" class="zakka-input" value="${hasCoord ? esc(existing.lng) : ''}">
         </div>
       </div>
       <label class="form-check-row">
         <input type="checkbox" id="st-imp"${existing && existing.important ? ' checked' : ''}>
-        <span>⭐ 標記為重要時限提醒（同步顯示於「今日提醒」首頁）</span>
+        <span>⭐ 標記為重要時限提醒（同步顯示於「今日提醒」首頁與行事曆鬧鐘）</span>
       </label>
     `;
     openModal('modalEditor');
@@ -1117,6 +1181,9 @@
     const dm = DAYS_META[dayIndex] || { date: '', city: '' };
     const latRaw = $('st-lat').value.trim();
     const lngRaw = $('st-lng').value.trim();
+    const parsedLat = latRaw !== '' ? Number(latRaw) : null;
+    const parsedLng = lngRaw !== '' ? Number(lngRaw) : null;
+    const validCoord = hasValidCoords(parsedLat, parsedLng);
     const id = (state.editorCtx && state.editorCtx.id) || `IT_${Date.now()}`;
 
     const payload = {
@@ -1130,8 +1197,8 @@
       detail: ($('st-detail').value || '').trim(),
       important: Boolean($('st-imp').checked),
       mapQuery: ($('st-mapq').value || '').trim() || title,
-      lat: latRaw !== '' ? Number(latRaw) : null,
-      lng: lngRaw !== '' ? Number(lngRaw) : null
+      lat: validCoord ? parsedLat : null,
+      lng: validCoord ? parsedLng : null
     };
 
     const arr = state.data.itinerary || [];
@@ -1156,8 +1223,7 @@
     toast('已刪除行程站點');
     syncWithServer(false, { type: 'deleteItinerary', id });
   }
-
-  /* ---------- ③ 機酒車憑證（5 大類別下拉選單）＋ IndexedDB 離線憑證保險箱 ---------- */
+/* ---------- ③ 機酒車憑證（5 大類別下拉選單）＋ IndexedDB 離線憑證保險箱 ---------- */
   function renderBookings() {
     const box = $('bookingsList');
     if (!box || !state.data) return;
@@ -1201,7 +1267,6 @@
     $('editorTitle').textContent = existing ? '✎ 編輯機酒車／門票憑證' : '＋ 新增機酒車／門票憑證';
     $('btnEditorDelete').hidden = !existing;
 
-    // 嚴格使用 <select id="bk-type"> 渲染 5 大預設選項；若原始 type 不在 5 項內則動態插入保留原值
     const baseOptions = Array.isArray(BOOKING_TYPE_OPTIONS) && BOOKING_TYPE_OPTIONS.length === 5
       ? BOOKING_TYPE_OPTIONS.slice()
       : ['🏨 住宿飯店', '✈️ 國際／歐陸航班', '🚗 跨城租車', '🚆 火車／高鐵／巴士', '🎟️ 必搶門票／憑證'];
@@ -1216,7 +1281,7 @@
       .map((opt) => `<option value="${esc(opt)}"${opt === currentType ? ' selected' : ''}>${esc(opt)}</option>`)
       .join('');
 
-    const statusPresets = ['🟢 已確認', '🟡 待預訂', '🔵 待付款／待開票', '⚪ 候補／備案'];
+    const statusPresets = ['🟢 已確認', '🟡 待預訂', '🟡 待房東確認', '🔵 待付款／待開票', '⚪ 候補／備案'];
     const curStatus = existing && existing.status ? String(existing.status) : '🟡 待預訂';
     if (!statusPresets.includes(curStatus)) statusPresets.unshift(curStatus);
     const statusOptsHtml = statusPresets
@@ -1234,11 +1299,11 @@
       </div>
       <div class="form-group">
         <label class="form-label" for="bk-title">項目名稱（航班／飯店／租車行／門票）</label>
-        <input type="text" id="bk-title" class="zakka-input" value="${esc(existing ? existing.title : '')}" placeholder="例：羅馬歌劇院北側四星三人房飯店">
+        <input type="text" id="bk-title" class="zakka-input" value="${esc(existing ? existing.title : '')}" placeholder="例：AC Hotel Firenze（ZTL 外＋自有車庫）">
       </div>
       <div class="form-group">
         <label class="form-label" for="bk-date">日期區間／時段</label>
-        <input type="text" id="bk-date" class="zakka-input" value="${esc(existing ? existing.dateRange || '' : '')}" placeholder="例：2027/01/21–01/24（3晚）">
+        <input type="text" id="bk-date" class="zakka-input" value="${esc(existing ? existing.dateRange || '' : '')}" placeholder="例：1/24 – 1/27（3晚）">
       </div>
       <div class="form-group">
         <label class="form-label" for="bk-code">訂位代號／訂單編號（PNR）</label>
@@ -1250,11 +1315,11 @@
       </div>
       <div class="form-group">
         <label class="form-label" for="bk-mapq">Google Maps 導航地點關鍵字</label>
-        <input type="text" id="bk-mapq" class="zakka-input" value="${esc(existing ? existing.mapQuery || '' : '')}" placeholder="例：Roma Termini">
+        <input type="text" id="bk-mapq" class="zakka-input" value="${esc(existing ? existing.mapQuery || '' : '')}" placeholder="例：AC Hotel Firenze">
       </div>
       <div class="form-group">
         <label class="form-label" for="bk-note">重要提醒備註</label>
-        <input type="text" id="bk-note" class="zakka-input" value="${esc(existing ? existing.note || '' : '')}" placeholder="例：起飛前 24h 線上預辦登機">
+        <input type="text" id="bk-note" class="zakka-input" value="${esc(existing ? existing.note || '' : '')}" placeholder="例：起飛前完成 App 線上預辦登機">
       </div>
     `;
     openModal('modalEditor');
@@ -1333,7 +1398,7 @@
       });
 
       if (files.length === 0) {
-        box.innerHTML = `<div class="zakka-card" style="grid-column:1/-1;">目前本機保險箱尚無檔案。建議出發前將「華航／Ryanair／easyJet 登機證、訂房確認單、租車單、羅馬競技場 PDF」上傳至此，歐洲地下城或無訊號時也能離線秒開！</div>`;
+        box.innerHTML = `<div class="zakka-card" style="grid-column:1/-1;">目前本機保險箱尚無檔案。建議出發前將「華航／Ryanair／easyJet 登機證、訂房確認單、租車單、羅馬競技場與梵蒂岡 PDF」上傳至此，歐洲地下城或無訊號時也能離線秒開！</div>`;
         return;
       }
 
@@ -1506,7 +1571,6 @@
         const timeStr = m.time || m.createdAt || '';
         const bodyText = m.text || m.message || m.content || '';
 
-        // 最多 3 筆並排大顆 📍 [地點名稱] 單點導航鈕
         let navHtml = '';
         if (Array.isArray(m.navLinks) && m.navLinks.length > 0) {
           const links = m.navLinks.slice(0, 3);
@@ -1517,14 +1581,15 @@
               return `<a class="btn-pill btn-sage" href="${esc(url)}" target="_blank" rel="noopener">📍 ${esc(label)}</a>`;
             })
             .join('')}</div>`;
+        } else if (m.navUrl && String(m.navUrl).startsWith('http')) {
+          const fallbackUrl = normalizeChatNavUrl({ url: m.navUrl });
+          navHtml = `<div class="nav-pills-wrap"><a class="btn-pill btn-sage" href="${esc(fallbackUrl)}" target="_blank" rel="noopener">📍 開啟地圖導航</a></div>`;
         }
 
-        // 附加照片預覽（若有保留縮圖）
         const photoHtml = m.photoPreview
           ? `<img class="chat-photo" src="${m.photoPreview}" alt="討論室附加照片">`
           : '';
 
-        // 泡泡內變更確認卡
         let inlinePropHtml = '';
         let propObj = null;
         if (m.proposalJson) {
@@ -1663,7 +1728,6 @@
     const imgB64Snap = state.chatImgBase64;
     const imgMimeSnap = state.chatImgMime;
 
-    // 先在本機討論室即時顯示使用者發出的泡泡
     const localMsg = {
       id: `MSG_${Date.now()}`,
       sender: state.cfg.member,
@@ -2009,7 +2073,7 @@
     syncWithServer(false, { type: 'deleteChecklist', id });
   }
 
-  /* ---------- ⑦ 緊急救難（歐盟 112、駐外館處、旅平險、6 家信用卡掛失一鍵直撥＋編輯／刪除） ---------- */
+  /* ---------- ⑦ 緊急救難（歐盟 112、駐外館處、安達旅平險、主力信用卡掛失一鍵直撥＋編輯／刪除） ---------- */
   function renderEmergency() {
     const box = $('emergencyList');
     if (!box || !state.data) return;
@@ -2086,15 +2150,15 @@
       </div>
       <div class="form-group">
         <label class="form-label" for="em-title">單位／銀行名稱</label>
-        <input type="text" id="em-title" class="zakka-input" value="${esc(existing ? existing.title : '')}" placeholder="例：富邦產險海外 24h 急難救援">
+        <input type="text" id="em-title" class="zakka-input" value="${esc(existing ? existing.title : '')}" placeholder="例：安達產險海外 24h 急難救援">
       </div>
       <div class="form-group">
         <label class="form-label" for="em-phone">直撥電話號碼（含國碼 +886 / +39）</label>
-        <input type="tel" id="em-phone" class="zakka-input" value="${esc(existing ? existing.phone || '' : '')}" placeholder="例：+886-2-2345-6789">
+        <input type="tel" id="em-phone" class="zakka-input" value="${esc(existing ? existing.phone || '' : '')}" placeholder="例：+886-2-6623-1688">
       </div>
       <div class="form-group">
         <label class="form-label" for="em-note">保單號碼／備註說明</label>
-        <input type="text" id="em-note" class="zakka-input" value="${esc(existing ? existing.note || '' : '')}" placeholder="例：保單號碼 0500-XXXXXXX">
+        <input type="text" id="em-note" class="zakka-input" value="${esc(existing ? existing.note || '' : '')}" placeholder="例：受理號 TWO2612AA12318F">
       </div>
     `;
     openModal('modalEditor');
@@ -2200,13 +2264,11 @@
 
   /* ---------- 事件綁定與初始化 ---------- */
   function bindEvents() {
-    // 視窗旋轉與尺寸變更防留白
     window.addEventListener('resize', fixViewportHeight);
     window.addEventListener('orientationchange', () => {
       setTimeout(fixViewportHeight, 120);
     });
 
-    // 網路恢復自動送出離線佇列
     window.addEventListener('online', () => {
       if (state.cfg.passcode) syncWithServer(false);
     });
@@ -2214,14 +2276,12 @@
       setSyncUI('off', state.queue.length ? `離線暫存(${state.queue.length})` : '離線模式');
     });
 
-    // 左摺與底部 7 顆主導覽鈕
     document.querySelectorAll('.snav-btn, .bnav-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         switchTab(btn.getAttribute('data-tab'));
       });
     });
 
-    // 直向底部滑動列進度滑塊與 ❯ / ❮ 提示鈕
     const bTrack = $('bottomNavTrack');
     if (bTrack) {
       bTrack.addEventListener('scroll', updateBottomNavIndicators, { passive: true });
@@ -2238,7 +2298,6 @@
       });
     }
 
-    // 頂部成員與同步按鈕
     if ($('btnOpenProfile')) $('btnOpenProfile').addEventListener('click', openProfileModal);
     if ($('btnSaveProfile')) $('btnSaveProfile').addEventListener('click', saveProfileModal);
     if ($('btnSyncNow')) $('btnSyncNow').addEventListener('click', () => syncWithServer(true));
@@ -2250,7 +2309,6 @@
       });
     });
 
-    // 直向地圖收合抽屜與雙模式切換
     if ($('btnTogglePortraitMap')) {
       $('btnTogglePortraitMap').addEventListener('click', () => {
         state.portraitMapOpen = !state.portraitMapOpen;
@@ -2276,14 +2334,12 @@
     if ($('btnPortraitRoute')) $('btnPortraitRoute').addEventListener('click', openFullRoute);
     if ($('btnLandscapeRoute')) $('btnLandscapeRoute').addEventListener('click', openFullRoute);
 
-    // 各頁「＋ 新增」按鈕
     if ($('btnAddStop')) $('btnAddStop').addEventListener('click', () => openStopEditor(null));
     if ($('btnAddBooking')) $('btnAddBooking').addEventListener('click', () => openBookingEditor(null));
     if ($('btnAddExpense')) $('btnAddExpense').addEventListener('click', openExpenseEditor);
     if ($('btnAddChecklist')) $('btnAddChecklist').addEventListener('click', openChecklistEditor);
     if ($('btnAddEmergency')) $('btnAddEmergency').addEventListener('click', () => openEmergencyEditor(null));
 
-    // 通用編輯彈窗儲存與刪除
     if ($('btnEditorSave')) {
       $('btnEditorSave').addEventListener('click', () => {
         if (!state.editorCtx) return;
@@ -2307,7 +2363,6 @@
       });
     }
 
-    // 彈窗關閉鈕與背景點擊關閉
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
       btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
     });
@@ -2317,7 +2372,6 @@
       });
     });
 
-    // 離線憑證上傳
     if ($('inpVaultFile')) {
       $('inpVaultFile').addEventListener('change', (e) => {
         handleVaultUpload(e.target.files);
@@ -2325,7 +2379,6 @@
       });
     }
 
-    // 討論室定位、Canvas 壓縮照片與送出
     if ($('btnAttachGps')) $('btnAttachGps').addEventListener('click', attachGpsToChat);
     if ($('inpChatImg')) {
       $('inpChatImg').addEventListener('change', async (e) => {
@@ -2347,7 +2400,6 @@
     }
     if ($('btnSendChat')) $('btnSendChat').addEventListener('click', sendChatMessage);
 
-    // 統一事件委派（涵蓋所有動態卡片按鈕與勾選框）
     document.addEventListener('change', (e) => {
       const t = e.target;
       if (t && t.getAttribute('data-action') === 'toggle-checklist') {
@@ -2422,7 +2474,7 @@
   function registerServiceWorker() {
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=320').catch((err) => {
+        navigator.serviceWorker.register('./sw.js?v=321').catch((err) => {
           console.warn('SW register skipped:', err);
         });
       });
@@ -2434,6 +2486,8 @@
   window.selectDay = selectDay;
   window.syncWithServer = syncWithServer;
   window.resolveProposal = resolveProposal;
+  window.saveStop = saveStop;
+  window.deleteStop = deleteStop;
   window.saveBooking = saveBooking;
   window.deleteBooking = deleteBooking;
   window.addExpense = addExpense;

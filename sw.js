@@ -1,13 +1,13 @@
-const CACHE_NAME = 'eu2027-v320-zakka';
+const CACHE_NAME = 'eu2027-v321-zakka';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './index.html?v=320',
-  './style.css?v=320',
-  './data.js?v=320',
-  './app.js?v=320',
-  './manifest.json?v=320',
-  './apple-touch-icon.png?v=320'
+  './index.html?v=321',
+  './style.css?v=321',
+  './data.js?v=321',
+  './app.js?v=321',
+  './manifest.json?v=321',
+  './apple-touch-icon.png?v=321'
 ];
 
 self.addEventListener('install', (event) => {
@@ -56,7 +56,7 @@ self.addEventListener('fetch', (event) => {
         if (exactMatch) return exactMatch;
         const accept = event.request.headers.get('accept') || '';
         if (event.request.mode === 'navigate' || accept.includes('text/html')) {
-          return (await caches.match('./index.html?v=320')) || (await caches.match('./index.html'));
+          return (await caches.match('./index.html?v=321')) || (await caches.match('./index.html'));
         }
         return caches.match(event.request, { ignoreSearch: true });
       })
