@@ -1,9 +1,9 @@
 /* ==========================================================================
-   2027 布達佩斯＋義大利旅遊手帳 V3.2.3 — 日式 Zakka 行事曆手帳 × 老花友善大字版
-   （V3.2.3 作法 B 定案：
-     1. 搭配 black-translucent 全螢幕滿版置頂（position: fixed; inset: 0），徹底根除 iOS 主畫面捷徑直橫旋轉頂部原生留白
-     2. 頂部頁眉升級為 Zakka 鼠尾草綠（#5F7462）配暖米白標題字＋奶油圓章貓掌，並為 iPhone Duo 右上角白色系統時間／電量提供一體成型底襯
-     3. 完整保留 V3.2.2 已驗證之天數尺防跳動、討論室直橫置底防裁切、三欄右摺獨立上下捲動）
+   2027 布達佩斯＋義大利旅遊手帳 V3.2.4 — 日式 Zakka 行事曆手帳 × 老花友善大字版
+   （V3.2.4 修正：
+     1. 全面恢復原本日式 Zakka 淺亞麻米色頁眉與方格紙底色，拔除右上角 Wi-Fi 綠色補丁
+     2. 全域鎖定 #appShell 置頂與真實螢幕高度 --app-h，補齊 iOS black-translucent 狀態列扣減之 88px
+     3. 直向底部導覽列改由 #appShell Flex 原生貼底，根除直向與轉回橫向底部殘留色塊及討論室捲軸問題）
    ========================================================================== */
 
 :root {
@@ -16,7 +16,7 @@
   --ink-main: #2F2721;
   --ink-sub: #5C5147;
   --sage: #5F7462;
-  --sage-dark: #435546;
+  --sage-dark: #4B5E4E;
   --sage-soft: #E6EFE7;
   --terra: #B85D43;
   --terra-dark: #9A4831;
@@ -30,6 +30,10 @@
   --shadow-float: 0 8px 24px rgba(58, 44, 30, 0.14);
   --radius-card: 16px;
   --radius-pill: 999px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 }
 
 *,
@@ -55,12 +59,12 @@ body {
   font-size: 17px;
   line-height: 1.6;
   color: var(--ink-main);
-  background-color: var(--sage);
+  background-color: var(--bg-paper);
   -webkit-text-size-adjust: 100%;
 }
 
-/* 主內容區 22px × 22px 日式柔和方格紙紋 */
-.app-shell,
+/* 主內容區 22px × 22px 日式柔和方格紙紋（底層零綠色） */
+body,
 .center-fold {
   background-color: var(--bg-paper);
   background-image:
@@ -86,24 +90,21 @@ a {
   text-underline-offset: 3px;
 }
 
-/* ---------- App 全螢幕鎖定外框（直接錨定物理頂點 y=0，旋轉零延遲零留白） ---------- */
-.app-shell {
+/* ---------- App 外框（直橫向皆置頂鎖定 --app-h 真實高度）與淺亞麻米色頁眉 ---------- */
+.app-shell,
+#appShell {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
   width: 100%;
-  height: 100%;
+  height: var(--app-h, 100dvh);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background-color: var(--bg-paper);
 }
 
-/* 僅當行動裝置彈出虛擬鍵盤時，動態縮減高度讓輸入框緊貼鍵盤上方 */
-body.kb-open .app-shell {
-  bottom: auto;
-  height: var(--app-h, 100%);
-}
-
-/* ---------- 作法 B：Zakka 鼠尾草綠頂部頁眉（配暖米白字與奶油圓章貓掌） ---------- */
 .topbar {
   flex: 0 0 auto;
   position: relative;
@@ -112,47 +113,16 @@ body.kb-open .app-shell {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px 14px;
-  background: var(--sage);
-  color: #FAF7F0;
-  border-bottom: 1.5px dashed rgba(250, 247, 240, 0.48);
-  box-shadow: 0 2px 10px rgba(47, 39, 33, 0.14);
-}
-
-/* 一般直板手機／外螢幕直向（寬度 <= 599px）：鼠尾草綠自然延伸至動態島後方，標題置於動態島下方 */
-@media (orientation: portrait) and (max-width: 599px) {
-  .topbar {
-    padding-top: calc(10px + env(safe-area-inset-top, 0px));
-    padding-right: calc(14px + env(safe-area-inset-right, 0px));
-    padding-left: calc(14px + env(safe-area-inset-left, 0px));
-  }
-}
-
-/* iPhone Duo 內螢幕直向（寬度 600px–899px）：直接從螢幕最頂端 y=0 置頂不留白，右側預留空間供白色系統時間與電量清晰顯示於綠底上 */
-@media (orientation: portrait) and (min-width: 600px) {
-  .topbar {
-    min-height: 74px;
-    padding-top: 12px;
-    padding-bottom: 12px;
-    padding-left: 16px;
-    padding-right: max(192px, 27.5vw);
-  }
-
-  .topbar .brand-title {
-    font-size: 18.5px;
-  }
-
-  .topbar .btn-member-pill,
-  .topbar .btn-sync-pill {
-    padding: 6px 11px;
-    font-size: 15.5px;
-  }
+  padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) 10px calc(14px + var(--safe-left));
+  background: var(--bg-linen);
+  border-bottom: 1.5px dashed var(--stitch);
+  box-shadow: 0 2px 8px rgba(72, 56, 40, 0.06);
 }
 
 .topbar-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
   flex: 1 1 auto;
 }
@@ -161,13 +131,7 @@ body.kb-open .app-shell {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #FAF7F0;
-  border: 1.5px dashed var(--stitch-strong);
-  box-shadow: 0 1px 4px rgba(35, 45, 37, 0.2);
-  flex: 0 0 34px;
+  flex: 0 0 auto;
 }
 
 .brand-title {
@@ -175,9 +139,8 @@ body.kb-open .app-shell {
   font-size: 20px;
   font-weight: 800;
   line-height: 1.3;
-  color: #FAF7F0;
-  letter-spacing: 0.015em;
-  text-shadow: 0 1px 2px rgba(35, 45, 37, 0.26);
+  color: var(--ink-main);
+  letter-spacing: 0.01em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -197,13 +160,12 @@ body.kb-open .app-shell {
   min-height: 44px;
   padding: 6px 14px;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--ink-main);
   background: var(--bg-card);
   border: 1.5px dashed var(--stitch-strong);
   border-radius: var(--radius-pill);
-  box-shadow: 0 2px 6px rgba(35, 45, 37, 0.18);
-  white-space: nowrap;
+  box-shadow: var(--shadow-paper);
 }
 
 .btn-member-pill:active {
@@ -217,17 +179,16 @@ body.kb-open .app-shell {
   min-height: 44px;
   padding: 6px 14px;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
   color: #FFFFFF;
-  background: var(--sage-dark);
-  border: 1.5px solid rgba(250, 247, 240, 0.78);
+  background: var(--sage);
+  border: 1.5px solid var(--sage-dark);
   border-radius: var(--radius-pill);
-  box-shadow: 0 2px 6px rgba(35, 45, 37, 0.2);
-  white-space: nowrap;
+  box-shadow: var(--shadow-paper);
 }
 
 .btn-sync-pill:active {
-  background: #364538;
+  background: var(--sage-dark);
   transform: translateY(1px);
 }
 
@@ -236,7 +197,7 @@ body.kb-open .app-shell {
   height: 10px;
   border-radius: 50%;
   background: #F3D37A;
-  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
   flex: 0 0 auto;
 }
 
@@ -265,11 +226,10 @@ body.kb-open .app-shell {
 /* ---------- 頂部黃色待拍板橫幅 ---------- */
 .proposal-banner {
   flex: 0 0 auto;
-  max-height: 28dvh;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
   z-index: 35;
-  padding: 12px calc(16px + env(safe-area-inset-right, 0px)) 12px calc(16px + env(safe-area-inset-left, 0px));
+  max-height: 32vh;
+  overflow-y: auto;
+  padding: 12px 16px;
   background: var(--amber-bg);
   border-bottom: 2px dashed var(--amber-border);
   color: var(--ink-main);
@@ -301,28 +261,27 @@ body.kb-open .app-shell {
 /* ---------- 主工作區與視圖容器 ---------- */
 .workspace {
   display: flex;
-  flex: 1 1 0%;
+  flex: 1 1 auto;
   min-height: 0;
   width: 100%;
   overflow: hidden;
 }
 
 .center-fold {
-  flex: 1 1 0%;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
 }
 
 .view-pane {
   display: none;
-  flex: 1 1 0%;
-  min-width: 0;
+  flex: 1 1 auto;
   min-height: 0;
-  flex-direction: column;
   overflow: hidden;
+  flex-direction: column;
 }
 
 .view-pane.active {
@@ -330,13 +289,11 @@ body.kb-open .app-shell {
 }
 
 .pane-scroll {
-  flex: 1 1 0%;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  padding: 18px calc(16px + env(safe-area-inset-right, 0px)) calc(108px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+  padding: 18px 16px 28px;
 }
 
 /* ---------- 老花友善字級系統（全站除郵戳 13px 外嚴禁小於 15px） ---------- */
@@ -647,19 +604,14 @@ body.kb-open .app-shell {
   color: var(--ink-main);
 }
 
-/* ---------- ② 每日行程、天數尺（鎖定固定高度防壓縮與溢出）、ZTL 與時間軸 ---------- */
+/* ---------- ② 每日行程、天數尺、ZTL 與時間軸 ---------- */
 .day-ruler {
   flex: 0 0 auto;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  min-height: 78px;
   display: flex;
   align-items: center;
   gap: 8px;
   overflow-x: auto;
   overflow-y: hidden;
-  overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   padding: 10px 14px;
   background: var(--bg-linen);
@@ -677,17 +629,14 @@ body.kb-open .app-shell {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 86px;
-  height: 58px;
-  min-height: 58px;
+  min-width: 82px;
+  min-height: 56px;
   padding: 6px 12px;
   background: var(--bg-card);
   border: 1.5px dashed var(--stitch-strong);
   border-radius: 14px;
   font-size: 16.5px;
   font-weight: 800;
-  line-height: 1.25;
-  white-space: nowrap;
   color: var(--ink-main);
   box-shadow: var(--shadow-paper);
 }
@@ -695,8 +644,6 @@ body.kb-open .app-shell {
 .day-chip .day-chip-sub {
   font-size: 15px;
   font-weight: 600;
-  line-height: 1.25;
-  white-space: nowrap;
   color: var(--ink-sub);
 }
 
@@ -767,7 +714,6 @@ body.kb-open .app-shell {
   font-size: 15.5px;
   font-weight: 700;
   color: var(--ink-sub);
-  white-space: nowrap;
 }
 
 .btn-mapmode.active {
@@ -786,7 +732,7 @@ body.kb-open .app-shell {
 }
 
 .portrait-canvas-wrap {
-  height: min(260px, 38dvh);
+  height: 260px;
 }
 
 .svg-map-stage,
@@ -1030,18 +976,14 @@ body.kb-open .app-shell {
   border: 1px solid var(--stitch);
 }
 
-/* ---------- ④ 討論室（直橫雙向置底捲軸＋發言區常駐最下方） ---------- */
-#view-chat .portrait-only-stamp {
-  display: none !important;
-}
-
+/* ---------- ④ 討論室（直橫向皆固定輸入框於底部、最新留言強制錨定置底） ---------- */
 .chat-vertical-layout {
   display: flex;
   flex-direction: column;
-  flex: 1 1 0%;
+  flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
-  padding: 12px calc(14px + env(safe-area-inset-right, 0px)) calc(92px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px));
+  padding: 14px 16px 14px;
   gap: 10px;
 }
 
@@ -1051,11 +993,10 @@ body.kb-open .app-shell {
 }
 
 .chat-messages-scroll {
-  flex: 1 1 0%;
-  min-height: 64px;
+  flex: 1 1 auto;
+  min-height: 120px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1076,7 +1017,6 @@ body.kb-open .app-shell {
   line-height: 1.58;
   align-self: flex-start;
   white-space: pre-line;
-  flex: 0 0 auto;
 }
 
 .chat-bubble.mine {
@@ -1126,12 +1066,12 @@ body.kb-open .app-shell {
   flex: 0 0 auto;
   background: var(--bg-card);
   border: 1.5px dashed var(--stitch-strong);
-  border-radius: 16px;
-  padding: 10px 12px;
+  border-radius: var(--radius-card);
+  padding: 12px;
   box-shadow: var(--shadow-paper);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .chat-attach-hint {
@@ -1162,14 +1102,23 @@ body.kb-open .app-shell {
 
 .chat-textarea {
   flex: 1 1 auto;
-  min-height: 50px;
-  max-height: 110px;
+  min-height: 52px;
+  max-height: 120px;
   resize: vertical;
 }
 
 .chat-send-btn {
   flex: 0 0 auto;
   min-width: 82px;
+}
+
+/* iOS 虛擬鍵盤彈出時隱藏底部導覽列與收斂討論室頂部標題，最大化可視對話空間 */
+body.kb-open .bottom-nav-shell {
+  display: none !important;
+}
+
+body.kb-open .chat-header-bar .pane-desc {
+  display: none;
 }
 
 /* ---------- ⑤ 記帳退稅 ---------- */
@@ -1425,10 +1374,13 @@ select.zakka-input,
   background-size: 20px 20px;
 }
 
-/* ---------- 彈窗與 Toast ---------- */
+/* ---------- 彈窗與 Toast（錨定 --app-h 真實視窗高度） ---------- */
 .modal-backdrop {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--app-h, 100dvh);
   z-index: 100;
   background: rgba(47, 39, 33, 0.48);
   display: flex;
@@ -1441,7 +1393,7 @@ select.zakka-input,
 .zakka-modal {
   width: 100%;
   max-width: 520px;
-  max-height: 90dvh;
+  max-height: calc(var(--app-h, 100dvh) - 32px);
   display: flex;
   flex-direction: column;
   background: var(--bg-paper);
@@ -1551,8 +1503,9 @@ select.zakka-input,
 .zakka-toast {
   position: fixed;
   left: 50%;
-  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
+  top: calc(var(--app-h, 100dvh) - 102px - var(--safe-bottom));
+  bottom: auto;
+  transform: translate(-50%, -100%);
   z-index: 140;
   max-width: 90vw;
   padding: 12px 20px;
@@ -1567,16 +1520,13 @@ select.zakka-input,
 
 /* ==========================================================================
    響應式雙模式：
-   1) 橫向雙螢幕／三欄展開（min-width: 900px，Mac Safari、iPhone Duo 橫向、iPhone 17 Pro/Max 橫向）
-   2) 直向單手模式（max-width: 899px，方案 B 三重滑動暗示）
+   1) 橫向雙螢幕展開（min-width: 900px，iPhone Duo 內螢幕橫向／桌面）
+   2) 直向單手模式（max-width: 899px，Flex 原生貼底滑動導覽列）
    ========================================================================== */
 
 @media (min-width: 900px) {
   .topbar {
-    padding-top: 10px;
-    padding-bottom: 10px;
-    padding-left: calc(14px + env(safe-area-inset-left, 0px));
-    padding-right: calc(18px + env(safe-area-inset-right, 0px));
+    padding-right: calc(108px + var(--safe-right));
   }
 
   .brand-title {
@@ -1590,19 +1540,16 @@ select.zakka-input,
   }
 
   .left-fold {
-    flex: 0 0 calc(206px + env(safe-area-inset-left, 0px));
-    width: calc(206px + env(safe-area-inset-left, 0px));
-    height: 100%;
-    min-height: 0;
+    flex: 0 0 225px;
+    width: 225px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 14px 12px calc(14px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+    padding: 14px 12px calc(14px + var(--safe-bottom)) calc(12px + var(--safe-left));
     background: var(--bg-linen);
     border-right: 1.5px dashed var(--stitch);
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
   }
 
   .side-nav {
@@ -1621,7 +1568,7 @@ select.zakka-input,
     background: var(--bg-card);
     border: 1.5px dashed var(--stitch-strong);
     border-radius: 14px;
-    font-size: 18.5px;
+    font-size: 19px;
     font-weight: 800;
     color: var(--ink-main);
     text-align: left;
@@ -1640,16 +1587,15 @@ select.zakka-input,
   }
 
   .snav-ico {
-    font-size: 24px;
+    font-size: 26px;
     line-height: 1;
     flex: 0 0 auto;
   }
 
   .snav-txt {
-    font-size: 18.5px;
+    font-size: 19px;
     font-weight: 800;
     line-height: 1.25;
-    white-space: nowrap;
   }
 
   .sidebar-stamp {
@@ -1659,60 +1605,55 @@ select.zakka-input,
   }
 
   .pane-scroll {
-    padding: 20px calc(22px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) 22px;
-  }
-
-  .workspace:has(.right-fold:not([hidden])) .pane-scroll {
-    padding-right: 22px;
+    padding: 20px 22px 32px;
   }
 
   .chat-vertical-layout {
-    padding: 16px calc(22px + env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) 22px;
+    padding: 18px 22px 20px;
   }
 
-  /* 右摺：獨立完整上下滑動 */
+  /* 右摺獨立捲動，且頂部維持淺亞麻米色底（無綠色補丁）並避開右上角時間與 Wi-Fi */
   .right-fold {
-    flex: 0 0 36%;
-    max-width: 460px;
-    min-width: 312px;
-    height: 100%;
-    min-height: 0;
+    flex: 0 0 38%;
+    max-width: 470px;
+    min-width: 330px;
     display: flex;
     flex-direction: column;
     background: var(--bg-linen);
     border-left: 1.5px dashed var(--stitch);
+    min-height: 0;
     overflow-y: auto;
-    overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
-    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   }
 
   .right-fold-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     flex: 0 0 auto;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 10px calc(14px + env(safe-area-inset-right, 0px)) 10px 14px;
+    padding: 10px calc(86px + var(--safe-right)) 10px 14px;
     border-bottom: 1.5px dashed var(--stitch);
     background: var(--bg-linen);
   }
 
   .landscape-canvas-wrap {
     flex: 0 0 auto;
-    height: clamp(210px, 44dvh, 340px);
-    min-height: 210px;
-    margin: 12px calc(14px + env(safe-area-inset-right, 0px)) 8px 14px;
+    height: 270px;
+    min-height: 240px;
+    margin: 12px 14px 8px;
     width: auto;
   }
 
   .landscape-stops-panel {
-    flex: 0 0 auto;
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
-    padding: 6px calc(14px + env(safe-area-inset-right, 0px)) 12px 14px;
+    padding: 4px 14px calc(18px + var(--safe-bottom));
   }
 
   .stops-panel-head {
@@ -1723,8 +1664,6 @@ select.zakka-input,
   }
 
   .landscape-stop-list {
-    flex: 0 0 auto;
-    overflow-y: visible;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -1753,48 +1692,7 @@ select.zakka-input,
   }
 
   .zakka-toast {
-    bottom: 28px;
-  }
-}
-
-/* iPhone Duo 內螢幕橫向（觸控大螢幕：寬 >= 900px 且高 >= 541px）：
-   右上角一體延伸鼠尾草綠圓角書籤底襯，承托直排白色系統時間／Wi-Fi／電量環並避開所有操作按鈕 */
-@media (min-width: 900px) and (min-height: 541px) and (pointer: coarse) {
-  .app-shell::after {
-    content: "";
-    position: fixed;
-    top: 0;
-    right: 0;
-    width: 92px;
-    height: 168px;
-    background: var(--sage);
-    border-bottom-left-radius: 18px;
-    border-left: 1.5px dashed rgba(250, 247, 240, 0.42);
-    border-bottom: 1.5px dashed rgba(250, 247, 240, 0.42);
-    box-shadow: -2px 4px 10px rgba(47, 39, 33, 0.12);
-    pointer-events: none;
-    z-index: 38;
-  }
-
-  .topbar {
-    padding-right: 108px;
-  }
-
-  .right-fold-header {
-    padding-right: 108px;
-  }
-
-  .workspace:not(:has(.right-fold:not([hidden]))) .pane-header-bar {
-    padding-right: 92px;
-  }
-}
-
-/* 桌機與高螢幕橫向：右摺頂部工具列常駐置頂 */
-@media (min-width: 900px) and (min-height: 620px) {
-  .right-fold-header {
-    position: sticky;
-    top: 0;
-    z-index: 12;
+    top: calc(var(--app-h, 100dvh) - 28px - var(--safe-bottom));
   }
 }
 
@@ -1808,25 +1706,30 @@ select.zakka-input,
     font-size: 18.5px;
   }
 
+  /* iPhone Duo 內螢幕直向模式（寬度約 669pt）：保留右上角黑色時間與 Wi-Fi 環呼吸空間 */
+  @media (min-width: 600px) {
+    .topbar {
+      padding-right: calc(132px + var(--safe-right));
+    }
+  }
+
+  /* 一般直板 iPhone 主畫面模式（寬度 <= 599px）：確保避開頂部動態島／瀏海 */
+  @media (max-width: 599px) and (display-mode: standalone) {
+    .topbar {
+      padding-top: calc(10px + max(var(--safe-top), 44px));
+    }
+  }
+
+  /* 直向底部導覽列：由 #appShell Flex 容器直接貼齊真實螢幕底緣，不再使用 fixed bottom */
   .bottom-nav-shell {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    position: relative;
+    flex: 0 0 auto;
+    width: 100%;
     z-index: 50;
     background: var(--bg-linen);
     border-top: 1.5px dashed var(--stitch-strong);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-bottom: max(10px, var(--safe-bottom));
     box-shadow: 0 -4px 14px rgba(60, 45, 30, 0.09);
-  }
-
-  /* iOS 虛擬鍵盤彈出輸入時，暫時收起底部導覽列讓發言區緊貼鍵盤上方 */
-  body.kb-open .bottom-nav-shell {
-    display: none !important;
-  }
-
-  body.kb-open .chat-vertical-layout {
-    padding-bottom: 10px !important;
   }
 
   .bnav-track-wrap {
@@ -1841,6 +1744,7 @@ select.zakka-input,
     gap: 6px;
     width: 100%;
     overflow-x: auto;
+    overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
     scroll-behavior: smooth;
     padding: 8px 46px 6px 10px;
@@ -1944,164 +1848,5 @@ select.zakka-input,
     background: var(--sage);
     border-radius: var(--radius-pill);
     transition: left 0.12s ease, width 0.12s ease;
-  }
-}
-
-/* ==========================================================================
-   手機橫向低高度專屬緊湊最佳化（涵蓋 iPhone 17 / 17 Pro / 17 Pro Max / 外螢幕橫向）
-   ========================================================================== */
-@media (orientation: landscape) and (max-height: 540px) {
-  .topbar {
-    padding-top: 6px;
-    padding-bottom: 6px;
-    padding-left: calc(14px + env(safe-area-inset-left, 0px));
-    padding-right: calc(14px + env(safe-area-inset-right, 0px));
-  }
-
-  .brand-paw {
-    width: 30px;
-    height: 30px;
-    flex: 0 0 30px;
-  }
-
-  .brand-title {
-    font-size: 18.5px;
-  }
-
-  .btn-member-pill,
-  .btn-sync-pill {
-    min-height: 38px;
-    padding: 4px 12px;
-    font-size: 15.5px;
-  }
-
-  .snav-btn {
-    min-height: 46px;
-    padding: 8px 12px;
-  }
-
-  .day-ruler {
-    min-height: 64px;
-    padding: 6px 12px;
-  }
-
-  .day-chip {
-    height: 50px;
-    min-height: 50px;
-    padding: 4px 10px;
-  }
-
-  .landscape-canvas-wrap {
-    height: 196px;
-    min-height: 196px;
-    margin-top: 8px;
-    margin-bottom: 6px;
-  }
-
-  .chat-vertical-layout {
-    padding-top: 8px;
-    gap: 6px;
-  }
-
-  .chat-header-bar .pane-title {
-    font-size: 18px;
-    line-height: 1.25;
-  }
-
-  .chat-header-bar .pane-desc {
-    display: none;
-  }
-
-  .chat-messages-scroll {
-    min-height: 56px;
-    padding: 8px 10px;
-    gap: 8px;
-  }
-
-  .chat-bubble {
-    padding: 9px 13px;
-  }
-
-  .chat-composer-card {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    gap: 6px 8px;
-    padding: 7px 10px;
-  }
-
-  .chat-attach-hint {
-    grid-column: 1 / -1;
-    padding: 4px 10px;
-  }
-
-  .chat-tools-row {
-    flex-wrap: nowrap;
-    gap: 6px;
-  }
-
-  .chat-tools-row .btn-pill {
-    min-height: 40px;
-    padding: 6px 10px;
-    font-size: 15px;
-    white-space: nowrap;
-  }
-
-  .chat-input-row {
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  .chat-textarea {
-    min-height: 40px !important;
-    height: 40px;
-    max-height: 72px;
-    padding: 7px 12px !important;
-    font-size: 16.5px !important;
-  }
-
-  .chat-send-btn {
-    min-height: 40px;
-    min-width: 72px;
-    padding: 6px 14px;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 540px) and (min-width: 900px) {
-  .chat-vertical-layout {
-    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-@media (orientation: landscape) and (max-height: 540px) and (max-width: 899px) {
-  .bnav-btn {
-    min-height: 46px;
-    flex-direction: row;
-    gap: 5px;
-    padding: 4px 10px;
-  }
-
-  .bnav-ico {
-    font-size: 20px;
-  }
-
-  .bnav-txt {
-    font-size: 15.5px;
-  }
-
-  .chat-vertical-layout {
-    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-@media (max-height: 310px) {
-  .chat-vertical-layout {
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .chat-messages-scroll {
-    flex: 1 0 96px;
   }
 }

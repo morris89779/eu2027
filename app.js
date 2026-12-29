@@ -1,11 +1,12 @@
 /* ==========================================================================
-   2027 布達佩斯＋義大利旅遊手帳 V3.2.3 (Build 2026-12-29)
+   2027 布達佩斯＋義大利旅遊手帳 V3.2.4 (Build 2026-12-29)
    核心互動、雙模式地圖、離線保險箱與 GAS 五端同步
-   （V3.2.3 完整整合修正：
-     1. 配合 black-translucent ＋ fixed inset:0 全螢幕滿版置頂，根除 iOS 主畫面捷徑直橫旋轉頂部原生留白
-     2. 支援背景切換回前景（visibilitychange / pageshow）自動重算視窗、Leaflet 地圖與討論室捲軸
-     3. 天數尺 #dayRuler 與底部導覽列改用純水平 scrollTo，徹底排除 iOS scrollIntoView 祖先容器垂直偏移
-     4. 直橫切換、鍵盤彈出與圖片載入時，討論室強制錨定最新留言置底；橫向三欄右摺獨立捲動）
+   （V3.2.4 完整整合修正：
+     1. 恢復日式 Zakka 淺亞麻米色頁眉與方格紙底色，配合 black-translucent 維持頂端 y=0 無留白
+     2. 自動偵測並補回 iOS 主畫面捷徑 black-translucent 模式被 WebKit 扣除之狀態列高度（82pt/88px），
+        根除直向開啟與轉回橫向時底部殘留色塊與裁切，並保留虛擬鍵盤彈出自動頂起輸入框機制
+     3. 天數尺 #dayRuler 與底部導覽列改用純水平 scrollTo，排除 iOS scrollIntoView 外層垂直偏移
+     4. 直橫切換、鍵盤彈出、背景回前景與圖片載入時，討論室強制錨定最新留言置底；右摺獨立捲動）
    ========================================================================== */
 (function () {
   'use strict';
@@ -14,7 +15,7 @@
   const LEGACY_KEY_CFG = 'eu2027_v31_cfg';
   const LEGACY_KEY_QUEUE = 'eu2027_v31_queue';
   const FALLBACK_VER_KEY = 'eu2027_v32_fb_ver';
-  const CURRENT_FB_VER = '323';
+  const CURRENT_FB_VER = '324';
 
   const HUF_TO_EUR = 0.0026;
   const EUR_TO_TWD = 35.5;
@@ -287,19 +288,68 @@
     if (ruler) ruler.scrollTop = 0;
   }
 
-  /* ---------- 視窗旋轉防留白、iOS 虛擬鍵盤偵測與 Leaflet 重繪 ---------- */
+  /* ---------- V3.2.4 真實螢幕高度補償（解決 iOS black-translucent 主畫面捷徑直橫切換扣減 82pt 底部色塊） ---------- */
+  function isStandaloneWebApp() {
+    return Boolean(
+      (window.navigator && window.navigator.standalone === true) ||
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+    );
+  }
+
+  function getStandaloneFullScreenHeight(innerW) {
+    const sw = Number(window.screen && window.screen.width) || 0;
+    const sh = Number(window.screen && window.screen.height) || 0;
+    if (sw <= 0 || sh <= 0 || innerW <= 0) return 0;
+    const sMax = Math.max(sw, sh);
+    const sMin = Math.min(sw, sh);
+    // 當 innerWidth 等於螢幕長邊（滿版橫向，排除 Split View 分割視窗），該方向真實滿版高度為短邊 sMin
+    if (Math.abs(innerW - sMax) <= 24) {
+      return sMin;
+    }
+    // 當 innerWidth 等於螢幕短邊（滿版直向，排除 Split View 分割視窗），該方向真實滿版高度為長邊 sMax
+    if (Math.abs(innerW - sMin) <= 24) {
+      return sMax;
+    }
+    return 0;
+  }
+
   function fixViewportHeight() {
     const vv = window.visualViewport;
-    const useVv = vv && (!vv.scale || Math.abs(vv.scale - 1) < 0.06);
-    const vh = Math.round(useVv ? vv.height : window.innerHeight);
-    if (vh > 0) {
-      document.documentElement.style.setProperty('--app-h', `${vh}px`);
+    const useVv = Boolean(vv && (!vv.scale || Math.abs(vv.scale - 1) < 0.06));
+    const innerW = Math.round(useVv && vv.width ? vv.width : window.innerWidth);
+    const rawVh = Math.round(useVv ? vv.height : window.innerHeight);
+
+    const activeEl = document.activeElement;
+    const activeTag = activeEl ? activeEl.tagName : '';
+    const isEditingInput =
+      activeTag === 'INPUT' ||
+      activeTag === 'TEXTAREA' ||
+      activeTag === 'SELECT' ||
+      Boolean(activeEl && activeEl.isContentEditable);
+
+    const standalone = isStandaloneWebApp();
+    const fullScreenH = standalone ? getStandaloneFullScreenHeight(innerW) : 0;
+    const refFullH = fullScreenH > 0 ? fullScreenH : window.innerHeight;
+
+    // 虛擬鍵盤彈出判定：高度縮減超過 140px（狀態列扣減約 20~90px，鍵盤彈出至少 200px 以上）
+    const isKbOpen = Boolean(
+      isEditingInput &&
+      ((vv && window.innerHeight - vv.height > 110) || (refFullH - rawVh > 140))
+    );
+    document.body.classList.toggle('kb-open', isKbOpen);
+
+    let targetVh = rawVh;
+    if (!isKbOpen && standalone && fullScreenH > targetVh) {
+      const deficit = fullScreenH - targetVh;
+      // 補回 WebKit 於 black-translucent 主畫面捷徑誤扣之狀態列高度（iPhone Duo 約 82pt / 一般 iPhone 44~59pt）
+      if (deficit > 0 && deficit <= 140) {
+        targetVh = fullScreenH;
+      }
     }
 
-    const activeTag = document.activeElement ? document.activeElement.tagName : '';
-    const isEditingInput = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
-    const isKbOpen = Boolean(vv && isEditingInput && window.innerHeight - vv.height > 120);
-    document.body.classList.toggle('kb-open', isKbOpen);
+    if (targetVh > 0) {
+      document.documentElement.style.setProperty('--app-h', `${targetVh}px`);
+    }
 
     resetOuterScrollOffsets();
     invalidateLeafletMaps();
@@ -311,7 +361,7 @@
 
   function scheduleViewportSync() {
     fixViewportHeight();
-    [90, 240, 460].forEach((ms) => {
+    [90, 240, 480, 760].forEach((ms) => {
       setTimeout(fixViewportHeight, ms);
     });
   }
@@ -567,18 +617,19 @@
         const summary = esc(p.summary || p.text || p.message || '偵測到行程或預訂變更提案');
         const tm = p.time ? `<span class="badge">${esc(p.time)}</span>` : '';
         return `
-        <div class="proposal-item">
-          <div>
-            <strong>🔔 待拍板變更（${src}）</strong> ${tm}
-            <div style="margin-top:4px;">${summary}</div>
-          </div>
-          <div class="proposal-actions">
-            <button type="button" class="btn-pill btn-sage" data-action="proposal-approve" data-id="${pid}">✅ 同意覆蓋手冊與行事曆</button>
-            <button type="button" class="btn-pill btn-outline" data-action="proposal-dismiss" data-id="${pid}">✕ 略過</button>
-          </div>
-        </div>`;
+          <div class="proposal-item">
+            <div>
+              <strong>🔔 待拍板變更（${src}）</strong> ${tm}
+              <div style="margin-top:4px;">${summary}</div>
+            </div>
+            <div class="proposal-actions">
+              <button type="button" class="btn-pill btn-sage" data-action="proposal-approve" data-id="${pid}">✅ 同意覆蓋手冊與行事曆</button>
+              <button type="button" class="btn-pill btn-outline" data-action="proposal-dismiss" data-id="${pid}">✕ 略過</button>
+            </div>
+          </div>`;
       })
       .join('');
+    fixViewportHeight();
   }
 
   /* ---------- 7 大主分頁切換與直向底部滑動列連動 ---------- */
@@ -624,6 +675,7 @@
       renderEmergency();
     }
 
+    resetOuterScrollOffsets();
     updateBottomNavIndicators();
     invalidateLeafletMaps();
   }
@@ -874,13 +926,13 @@
                 .map((pk) => {
                   const navUrl = singlePointNavUrl(pk.lat, pk.lng, pk.name);
                   return `
-                  <div class="ztl-park-item">
-                    <div>
-                      <strong style="font-size:18px;">🅿️ ${esc(pk.name)}</strong>
-                      ${pk.note ? `<div class="pane-desc">${esc(pk.note)}</div>` : ''}
-                    </div>
-                    <a class="btn-pill btn-terra" href="${esc(navUrl)}" target="_blank" rel="noopener">📍 導航車場</a>
-                  </div>`;
+                    <div class="ztl-park-item">
+                      <div>
+                        <strong style="font-size:18px;">🅿️ ${esc(pk.name)}</strong>
+                        ${pk.note ? `<div class="pane-desc">${esc(pk.note)}</div>` : ''}
+                      </div>
+                      <a class="btn-pill btn-terra" href="${esc(navUrl)}" target="_blank" rel="noopener">📍 導航車場</a>
+                    </div>`;
                 })
                 .join('')}
             </div>
@@ -1185,10 +1237,10 @@
             const navUrl = buildStopNavUrl(s);
             const nextTag = isD16NextDayTwStop(s) ? ' (2/3)' : '';
             return `
-            <a class="landscape-stop-item" href="${esc(navUrl)}" target="_blank" rel="noopener">
-              <span><strong>${idx + 1}. ${esc(cleanHHmm(s.time))}${nextTag}</strong> ${esc(s.title)}</span>
-              <span class="badge badge-sage">📍 導航</span>
-            </a>`;
+              <a class="landscape-stop-item" href="${esc(navUrl)}" target="_blank" rel="noopener">
+                <span><strong>${idx + 1}. ${esc(cleanHHmm(s.time))}${nextTag}</strong> ${esc(s.title)}</span>
+                <span class="badge badge-sage">📍 導航</span>
+              </a>`;
           })
           .join('');
       }
@@ -1321,23 +1373,23 @@
         const confirmed = isBookingConfirmed(b.status);
         const navUrl = b.mapQuery ? singlePointNavUrl(null, null, b.mapQuery) : '';
         return `
-        <article class="booking-card">
-          <div class="stop-top-row">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span class="badge">${esc(b.type || '🏨 住宿飯店')}</span>
-              <span class="status-badge ${confirmed ? 'status-ok' : 'status-warn'}">${esc(b.status || '🟡 待預訂')}</span>
-              ${b.dateRange ? `<span class="badge">${esc(b.dateRange)}</span>` : ''}
+          <article class="booking-card">
+            <div class="stop-top-row">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="badge">${esc(b.type || '🏨 住宿飯店')}</span>
+                <span class="status-badge ${confirmed ? 'status-ok' : 'status-warn'}">${esc(b.status || '🟡 待預訂')}</span>
+                ${b.dateRange ? `<span class="badge">${esc(b.dateRange)}</span>` : ''}
+              </div>
+              <div class="card-actions">
+                ${navUrl ? `<a class="btn-pill btn-sage" href="${esc(navUrl)}" target="_blank" rel="noopener">📍 導航</a>` : ''}
+                <button type="button" class="btn-pill btn-outline" data-action="edit-booking" data-id="${esc(b.id)}">✎ 編輯</button>
+              </div>
             </div>
-            <div class="card-actions">
-              ${navUrl ? `<a class="btn-pill btn-sage" href="${esc(navUrl)}" target="_blank" rel="noopener">📍 導航</a>` : ''}
-              <button type="button" class="btn-pill btn-outline" data-action="edit-booking" data-id="${esc(b.id)}">✎ 編輯</button>
-            </div>
-          </div>
-          <h3 class="booking-title">${esc(b.title)}</h3>
-          ${b.code ? `<div>訂位代號／PNR：<span class="booking-code">${esc(b.code)}</span></div>` : ''}
-          ${b.detail ? `<p class="booking-detail">${esc(b.detail)}</p>` : ''}
-          ${b.note ? `<p class="booking-note">💡 ${esc(b.note)}</p>` : ''}
-        </article>`;
+            <h3 class="booking-title">${esc(b.title)}</h3>
+            ${b.code ? `<div>訂位代號／PNR：<span class="booking-code">${esc(b.code)}</span></div>` : ''}
+            ${b.detail ? `<p class="booking-detail">${esc(b.detail)}</p>` : ''}
+            ${b.note ? `<p class="booking-note">💡 ${esc(b.note)}</p>` : ''}
+          </article>`;
       })
       .join('');
   }
@@ -1493,18 +1545,18 @@
             ? `<img class="vault-thumb" src="${f.dataUrl}" alt="${esc(f.name)}">`
             : `<div class="vault-pdf-icon">📄 PDF 離線憑證</div>`;
           return `
-          <div class="vault-item-card">
-            <div data-action="vault-preview" data-id="${esc(f.id)}" style="cursor:pointer;">
-              ${previewThumb}
-              <div class="vault-name" style="margin-top:8px;">${esc(f.name)}</div>
-              <div class="vault-meta">存入時間：${esc(f.addedAt || '')}</div>
-            </div>
-            <div class="card-actions">
-              <button type="button" class="btn-pill btn-sage" data-action="vault-preview" data-id="${esc(f.id)}">👁️ 預覽</button>
-              <button type="button" class="btn-pill btn-outline" data-action="vault-download" data-id="${esc(f.id)}">⬇️ 下載</button>
-              <button type="button" class="btn-pill btn-terra" data-action="vault-delete" data-id="${esc(f.id)}">🗑️</button>
-            </div>
-          </div>`;
+            <div class="vault-item-card">
+              <div data-action="vault-preview" data-id="${esc(f.id)}" style="cursor:pointer;">
+                ${previewThumb}
+                <div class="vault-name" style="margin-top:8px;">${esc(f.name)}</div>
+                <div class="vault-meta">存入時間：${esc(f.addedAt || '')}</div>
+              </div>
+              <div class="card-actions">
+                <button type="button" class="btn-pill btn-sage" data-action="vault-preview" data-id="${esc(f.id)}">👁️ 預覽</button>
+                <button type="button" class="btn-pill btn-outline" data-action="vault-download" data-id="${esc(f.id)}">⬇️ 下載</button>
+                <button type="button" class="btn-pill btn-terra" data-action="vault-delete" data-id="${esc(f.id)}">🗑️</button>
+              </div>
+            </div>`;
         })
         .join('');
     } catch (err) {
@@ -1713,8 +1765,11 @@
       .join('');
 
     box.querySelectorAll('.chat-photo').forEach((img) => {
-      img.addEventListener('load', scrollChatToBottom, { once: true });
+      if (!img.complete) {
+        img.addEventListener('load', scrollChatToBottom, { once: true });
+      }
     });
+
     scrollChatToBottom();
   }
 
@@ -1739,7 +1794,6 @@
           <button type="button" class="btn-pill btn-outline" data-action="clear-chat-attach" style="min-height:36px;padding:4px 12px;">✕ 清除附件</button>
         </div>`;
     }
-    scrollChatToBottom();
   }
 
   function attachGpsToChat() {
@@ -1912,24 +1966,24 @@
         const sym = cur === 'EUR' ? '€' : cur === 'TWD' ? 'NT$ ' : 'HUF ';
         const amtFormatted = cur === 'EUR' ? amt.toFixed(2) : Math.round(amt).toLocaleString();
         return `
-        <article class="expense-card">
-          <div class="expense-top">
-            <div>
-              <div class="expense-title">${esc(e.title)}</div>
-              <div class="expense-meta">
-                <span>📅 ${esc(e.date || '')}</span> ・
-                <span>🏷️ ${esc(e.category || '其他')}</span> ・
-                <span>💳 付款人：<strong>${esc(e.payer || 'Mo爸')}</strong></span>
+          <article class="expense-card">
+            <div class="expense-top">
+              <div>
+                <div class="expense-title">${esc(e.title)}</div>
+                <div class="expense-meta">
+                  <span>📅 ${esc(e.date || '')}</span> ・
+                  <span>🏷️ ${esc(e.category || '其他')}</span> ・
+                  <span>💳 付款人：<strong>${esc(e.payer || 'Mo爸')}</strong></span>
+                </div>
               </div>
+              <div class="expense-amount">${sym}${amtFormatted}</div>
             </div>
-            <div class="expense-amount">${sym}${amtFormatted}</div>
-          </div>
-          ${e.taxFree ? `<div style="margin-top:8px;"><span class="tax-badge">🧾 滿 €70.01 已開退稅單（集中同箱）</span></div>` : ''}
-          ${e.note ? `<div class="pane-desc" style="margin-top:6px;">備註：${esc(e.note)}</div>` : ''}
-          <div class="card-actions" style="margin-top:10px;justify-content:flex-end;">
-            <button type="button" class="btn-pill btn-outline" data-action="delete-expense" data-id="${esc(e.id)}">🗑️ 刪除</button>
-          </div>
-        </article>`;
+            ${e.taxFree ? `<div style="margin-top:8px;"><span class="tax-badge">🧾 滿 €70.01 已開退稅單（集中同箱）</span></div>` : ''}
+            ${e.note ? `<div class="pane-desc" style="margin-top:6px;">備註：${esc(e.note)}</div>` : ''}
+            <div class="card-actions" style="margin-top:10px;justify-content:flex-end;">
+              <button type="button" class="btn-pill btn-outline" data-action="delete-expense" data-id="${esc(e.id)}">🗑️ 刪除</button>
+            </div>
+          </article>`;
       })
       .join('');
   }
@@ -2058,16 +2112,16 @@
         .map((c) => {
           const byTxt = c.updatedBy ? `（由 ${esc(c.updatedBy)} 勾選）` : '';
           return `
-          <div class="chk-item${c.done ? ' done' : ''}">
-            <label class="chk-label-wrap">
-              <input type="checkbox" class="chk-box" data-action="toggle-checklist" data-id="${esc(c.id)}"${c.done ? ' checked' : ''}>
-              <span>
-                <span class="chk-title">${esc(c.title)}</span>
-                ${c.note || byTxt ? `<span class="chk-note">${esc(c.note || '')} ${byTxt}</span>` : ''}
-              </span>
-            </label>
-            <button type="button" class="btn-pill btn-outline" data-action="delete-checklist" data-id="${esc(c.id)}" aria-label="刪除清單項目" style="padding:6px 12px;">🗑️</button>
-          </div>`;
+            <div class="chk-item${c.done ? ' done' : ''}">
+              <label class="chk-label-wrap">
+                <input type="checkbox" class="chk-box" data-action="toggle-checklist" data-id="${esc(c.id)}"${c.done ? ' checked' : ''}>
+                <span>
+                  <span class="chk-title">${esc(c.title)}</span>
+                  ${c.note || byTxt ? `<span class="chk-note">${esc(c.note || '')} ${byTxt}</span>` : ''}
+                </span>
+              </label>
+              <button type="button" class="btn-pill btn-outline" data-action="delete-checklist" data-id="${esc(c.id)}" aria-label="刪除清單項目" style="padding:6px 12px;">🗑️</button>
+            </div>`;
         })
         .join('');
 
@@ -2186,17 +2240,17 @@
             ? `<a class="btn-pill btn-terra" href="tel:${esc(cleanTel)}">📞 一鍵直撥</a>`
             : '';
           return `
-          <div class="em-item">
-            <div style="flex:1 1 240px;">
-              <div class="em-title">${esc(em.title)}</div>
-              <div class="em-phone">${esc(em.phone || '')}</div>
-              ${em.note ? `<div class="em-note">${esc(em.note)}</div>` : ''}
-            </div>
-            <div class="card-actions">
-              ${dialBtn}
-              <button type="button" class="btn-pill btn-outline" data-action="edit-emergency" data-id="${esc(em.id)}" aria-label="編輯專線">✎</button>
-            </div>
-          </div>`;
+            <div class="em-item">
+              <div style="flex:1 1 240px;">
+                <div class="em-title">${esc(em.title)}</div>
+                <div class="em-phone">${esc(em.phone || '')}</div>
+                ${em.note ? `<div class="em-note">${esc(em.note)}</div>` : ''}
+              </div>
+              <div class="card-actions">
+                ${dialBtn}
+                <button type="button" class="btn-pill btn-outline" data-action="edit-emergency" data-id="${esc(em.id)}" aria-label="編輯專線">✎</button>
+              </div>
+            </div>`;
         })
         .join('');
 
@@ -2302,6 +2356,7 @@
       URL.revokeObjectURL(state.activeBlobUrl);
       state.activeBlobUrl = null;
     }
+    setTimeout(fixViewportHeight, 60);
   }
 
   function openProfileModal() {
@@ -2366,16 +2421,15 @@
     }
 
     document.addEventListener('focusin', (e) => {
-      const tag = e.target ? e.target.tagName : '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA') {
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) {
         setTimeout(fixViewportHeight, 120);
+        setTimeout(fixViewportHeight, 320);
       }
     });
     document.addEventListener('focusout', () => {
-      setTimeout(() => {
-        document.body.classList.remove('kb-open');
-        fixViewportHeight();
-      }, 120);
+      setTimeout(fixViewportHeight, 100);
+      setTimeout(fixViewportHeight, 320);
     });
 
     window.addEventListener('online', () => {
@@ -2402,6 +2456,7 @@
         const atEnd = bTrack.scrollLeft >= maxScroll - 14;
         bTrack.scrollTo({
           left: atEnd ? 0 : Math.min(maxScroll, bTrack.scrollLeft + bTrack.clientWidth * 0.78),
+          top: 0,
           behavior: 'smooth'
         });
       });
@@ -2584,7 +2639,7 @@
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load', () => {
         navigator.serviceWorker
-          .register('./sw.js?v=323')
+          .register('./sw.js?v=324')
           .then((reg) => {
             if (reg && typeof reg.update === 'function') {
               reg.update().catch(() => {});
@@ -2613,15 +2668,14 @@
   window.deleteChecklist = deleteChecklist;
   window.saveEmergency = saveEmergency;
   window.deleteEmergency = deleteEmergency;
-  window.scrollChatToBottom = scrollChatToBottom;
 
   document.addEventListener('DOMContentLoaded', () => {
-    fixViewportHeight();
+    scheduleViewportSync();
     loadLocal();
     bindEvents();
     renderAll();
     renderVault();
-    switchTab(state.tab || 'today');
+    updateBottomNavIndicators();
     registerServiceWorker();
 
     if (state.cfg.passcode) {
@@ -2631,7 +2685,7 @@
         setSyncUI('off', state.queue.length ? `離線暫存(${state.queue.length})` : '離線模式');
       }
     } else {
-      setSyncUI('off', '待輸密碼');
+      setSyncUI('off', state.queue.length ? `待同步(${state.queue.length})` : '待輸密碼');
     }
   });
 })();
