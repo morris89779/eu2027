@@ -1,10 +1,9 @@
 /* ==========================================================================
-   2027 布達佩斯＋義大利旅遊手帳 V3.2.2 — 日式 Zakka 行事曆手帳 × 老花友善大字版
-   （V3.2.2 完整整合修正：
-     1. 修復 iPhone Duo 內螢幕直向開啟與直橫旋轉後頂部殘留留白
-     2. 修復每日行程天數尺 #dayRuler 高度壓縮跳動與日期跑出框架
-     3. 修復直橫向討論室捲軸置底、發言區固定最下方與 iPhone 17 Pro/Max 橫向裁切
-     4. 修復橫向三欄版面右摺地圖與停靠清單獨立上下滑動）
+   2027 布達佩斯＋義大利旅遊手帳 V3.2.3 — 日式 Zakka 行事曆手帳 × 老花友善大字版
+   （V3.2.3 作法 B 定案：
+     1. 搭配 black-translucent 全螢幕滿版置頂（position: fixed; inset: 0），徹底根除 iOS 主畫面捷徑直橫旋轉頂部原生留白
+     2. 頂部頁眉升級為 Zakka 鼠尾草綠（#5F7462）配暖米白標題字＋奶油圓章貓掌，並為 iPhone Duo 右上角白色系統時間／電量提供一體成型底襯
+     3. 完整保留 V3.2.2 已驗證之天數尺防跳動、討論室直橫置底防裁切、三欄右摺獨立上下捲動）
    ========================================================================== */
 
 :root {
@@ -17,7 +16,7 @@
   --ink-main: #2F2721;
   --ink-sub: #5C5147;
   --sage: #5F7462;
-  --sage-dark: #4B5E4E;
+  --sage-dark: #435546;
   --sage-soft: #E6EFE7;
   --terra: #B85D43;
   --terra-dark: #9A4831;
@@ -49,19 +48,19 @@ body {
   margin: 0;
   padding: 0;
   width: 100%;
-  height: var(--app-h, 100dvh);
-  max-height: var(--app-h, 100dvh);
+  height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   font-family: "PingFang TC", "Hiragino Maru Gothic ProN", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 17px;
   line-height: 1.6;
   color: var(--ink-main);
-  background-color: var(--bg-paper);
+  background-color: var(--sage);
   -webkit-text-size-adjust: 100%;
 }
 
 /* 主內容區 22px × 22px 日式柔和方格紙紋 */
-body,
+.app-shell,
 .center-fold {
   background-color: var(--bg-paper);
   background-image:
@@ -87,17 +86,24 @@ a {
   text-underline-offset: 3px;
 }
 
-/* ---------- App 外框與頂部輕量頁眉 ---------- */
+/* ---------- App 全螢幕鎖定外框（直接錨定物理頂點 y=0，旋轉零延遲零留白） ---------- */
 .app-shell {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  height: var(--app-h, 100dvh);
-  max-height: var(--app-h, 100dvh);
-  width: 100%;
   overflow: hidden;
 }
 
-/* 預設頁眉不綁定 :root 快取之 safe-area-inset-top，徹底阻絕 iOS WebApp 旋轉殘留頂部留白 */
+/* 僅當行動裝置彈出虛擬鍵盤時，動態縮減高度讓輸入框緊貼鍵盤上方 */
+body.kb-open .app-shell {
+  bottom: auto;
+  height: var(--app-h, 100%);
+}
+
+/* ---------- 作法 B：Zakka 鼠尾草綠頂部頁眉（配暖米白字與奶油圓章貓掌） ---------- */
 .topbar {
   flex: 0 0 auto;
   position: relative;
@@ -107,12 +113,13 @@ a {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 14px;
-  background: var(--bg-linen);
-  border-bottom: 1.5px dashed var(--stitch);
-  box-shadow: 0 2px 8px rgba(72, 56, 40, 0.06);
+  background: var(--sage);
+  color: #FAF7F0;
+  border-bottom: 1.5px dashed rgba(250, 247, 240, 0.48);
+  box-shadow: 0 2px 10px rgba(47, 39, 33, 0.14);
 }
 
-/* 僅限一般直板手機／外螢幕直向（寬度 <= 599px）套用頂部動態島／狀態列安全高度 */
+/* 一般直板手機／外螢幕直向（寬度 <= 599px）：鼠尾草綠自然延伸至動態島後方，標題置於動態島下方 */
 @media (orientation: portrait) and (max-width: 599px) {
   .topbar {
     padding-top: calc(10px + env(safe-area-inset-top, 0px));
@@ -121,13 +128,14 @@ a {
   }
 }
 
-/* iPhone Duo 內螢幕直向（寬度 600px–899px）：不整排下推留白，改以右側安全間距避開右上角時間與鏡頭 */
+/* iPhone Duo 內螢幕直向（寬度 600px–899px）：直接從螢幕最頂端 y=0 置頂不留白，右側預留空間供白色系統時間與電量清晰顯示於綠底上 */
 @media (orientation: portrait) and (min-width: 600px) {
   .topbar {
-    padding-top: 10px;
-    padding-bottom: 10px;
+    min-height: 74px;
+    padding-top: 12px;
+    padding-bottom: 12px;
     padding-left: 16px;
-    padding-right: max(196px, 27.5vw);
+    padding-right: max(192px, 27.5vw);
   }
 
   .topbar .brand-title {
@@ -144,7 +152,7 @@ a {
 .topbar-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   min-width: 0;
   flex: 1 1 auto;
 }
@@ -153,7 +161,13 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #FAF7F0;
+  border: 1.5px dashed var(--stitch-strong);
+  box-shadow: 0 1px 4px rgba(35, 45, 37, 0.2);
+  flex: 0 0 34px;
 }
 
 .brand-title {
@@ -161,8 +175,9 @@ a {
   font-size: 20px;
   font-weight: 800;
   line-height: 1.3;
-  color: var(--ink-main);
-  letter-spacing: 0.01em;
+  color: #FAF7F0;
+  letter-spacing: 0.015em;
+  text-shadow: 0 1px 2px rgba(35, 45, 37, 0.26);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -182,12 +197,12 @@ a {
   min-height: 44px;
   padding: 6px 14px;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--ink-main);
   background: var(--bg-card);
   border: 1.5px dashed var(--stitch-strong);
   border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-paper);
+  box-shadow: 0 2px 6px rgba(35, 45, 37, 0.18);
   white-space: nowrap;
 }
 
@@ -202,17 +217,17 @@ a {
   min-height: 44px;
   padding: 6px 14px;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 800;
   color: #FFFFFF;
-  background: var(--sage);
-  border: 1.5px solid var(--sage-dark);
+  background: var(--sage-dark);
+  border: 1.5px solid rgba(250, 247, 240, 0.78);
   border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-paper);
+  box-shadow: 0 2px 6px rgba(35, 45, 37, 0.2);
   white-space: nowrap;
 }
 
 .btn-sync-pill:active {
-  background: var(--sage-dark);
+  background: #364538;
   transform: translateY(1px);
 }
 
@@ -221,7 +236,7 @@ a {
   height: 10px;
   border-radius: 50%;
   background: #F3D37A;
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
   flex: 0 0 auto;
 }
 
@@ -1111,7 +1126,7 @@ a {
   flex: 0 0 auto;
   background: var(--bg-card);
   border: 1.5px dashed var(--stitch-strong);
-  border-radius: var(--radius-card);
+  border-radius: 16px;
   padding: 10px 12px;
   box-shadow: var(--shadow-paper);
   display: flex;
@@ -1655,7 +1670,7 @@ select.zakka-input,
     padding: 16px calc(22px + env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) 22px;
   }
 
-  /* 右摺：獨立完整上下滑動（解決橫向三欄時右邊卡死看不到下方停靠站清單） */
+  /* 右摺：獨立完整上下滑動 */
   .right-fold {
     flex: 0 0 36%;
     max-width: 460px;
@@ -1742,14 +1757,35 @@ select.zakka-input,
   }
 }
 
-/* iPhone Duo 內螢幕橫向（觸控大螢幕：寬 >= 900px 且高 >= 541px）：右側保留 108px 避開右上角時間與鏡頭 */
+/* iPhone Duo 內螢幕橫向（觸控大螢幕：寬 >= 900px 且高 >= 541px）：
+   右上角一體延伸鼠尾草綠圓角書籤底襯，承托直排白色系統時間／Wi-Fi／電量環並避開所有操作按鈕 */
 @media (min-width: 900px) and (min-height: 541px) and (pointer: coarse) {
+  .app-shell::after {
+    content: "";
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 92px;
+    height: 168px;
+    background: var(--sage);
+    border-bottom-left-radius: 18px;
+    border-left: 1.5px dashed rgba(250, 247, 240, 0.42);
+    border-bottom: 1.5px dashed rgba(250, 247, 240, 0.42);
+    box-shadow: -2px 4px 10px rgba(47, 39, 33, 0.12);
+    pointer-events: none;
+    z-index: 38;
+  }
+
   .topbar {
     padding-right: 108px;
   }
 
   .right-fold-header {
     padding-right: 108px;
+  }
+
+  .workspace:not(:has(.right-fold:not([hidden]))) .pane-header-bar {
+    padding-right: 92px;
   }
 }
 
@@ -1913,7 +1949,6 @@ select.zakka-input,
 
 /* ==========================================================================
    手機橫向低高度專屬緊湊最佳化（涵蓋 iPhone 17 / 17 Pro / 17 Pro Max / 外螢幕橫向）
-   確保頂部零留白、天數尺高度鎖定不跳動、討論室發言區 100% 固定於畫面底部可點擊
    ========================================================================== */
 @media (orientation: landscape) and (max-height: 540px) {
   .topbar {
@@ -1921,6 +1956,12 @@ select.zakka-input,
     padding-bottom: 6px;
     padding-left: calc(14px + env(safe-area-inset-left, 0px));
     padding-right: calc(14px + env(safe-area-inset-right, 0px));
+  }
+
+  .brand-paw {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
   }
 
   .brand-title {
@@ -1981,7 +2022,6 @@ select.zakka-input,
     padding: 9px 13px;
   }
 
-  /* 橫向寬度足夠時，將「附加定位／拍菜單」與「輸入框＋送出」整合為單排緊湊工具列 */
   .chat-composer-card {
     display: grid;
     grid-template-columns: auto 1fr;
@@ -2055,7 +2095,6 @@ select.zakka-input,
   }
 }
 
-/* 極端低高度防呆（橫向彈出系統虛擬鍵盤時，討論室整體可安全捲動不裁切輸入框） */
 @media (max-height: 310px) {
   .chat-vertical-layout {
     overflow-y: auto;

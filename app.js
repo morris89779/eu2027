@@ -1,11 +1,11 @@
 /* ==========================================================================
-   2027 布達佩斯＋義大利旅遊手帳 V3.2.2 (Build 2026-12-29)
+   2027 布達佩斯＋義大利旅遊手帳 V3.2.3 (Build 2026-12-29)
    核心互動、雙模式地圖、離線保險箱與 GAS 五端同步
-   （V3.2.2 完整整合修正：
-     1. 多階段視窗旋轉高度同步與 WebKit 隱藏容器 scrollTop 歸零，根除 iPhone Duo 旋轉留白
-     2. 天數尺 #dayRuler 與底部導覽列改用純水平 scrollTo，徹底排除 iOS scrollIntoView 祖先容器垂直偏移
-     3. 直橫切換、鍵盤彈出與圖片載入時，討論室強制錨定最新留言置底
-     4. 橫向三欄切換天數時同步重置右摺捲軸）
+   （V3.2.3 完整整合修正：
+     1. 配合 black-translucent ＋ fixed inset:0 全螢幕滿版置頂，根除 iOS 主畫面捷徑直橫旋轉頂部原生留白
+     2. 支援背景切換回前景（visibilitychange / pageshow）自動重算視窗、Leaflet 地圖與討論室捲軸
+     3. 天數尺 #dayRuler 與底部導覽列改用純水平 scrollTo，徹底排除 iOS scrollIntoView 祖先容器垂直偏移
+     4. 直橫切換、鍵盤彈出與圖片載入時，討論室強制錨定最新留言置底；橫向三欄右摺獨立捲動）
    ========================================================================== */
 (function () {
   'use strict';
@@ -14,7 +14,7 @@
   const LEGACY_KEY_CFG = 'eu2027_v31_cfg';
   const LEGACY_KEY_QUEUE = 'eu2027_v31_queue';
   const FALLBACK_VER_KEY = 'eu2027_v32_fb_ver';
-  const CURRENT_FB_VER = '322';
+  const CURRENT_FB_VER = '323';
 
   const HUF_TO_EUR = 0.0026;
   const EUR_TO_TWD = 35.5;
@@ -2353,6 +2353,10 @@
   function bindEvents() {
     window.addEventListener('resize', fixViewportHeight);
     window.addEventListener('orientationchange', scheduleViewportSync);
+    window.addEventListener('pageshow', scheduleViewportSync);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) scheduleViewportSync();
+    });
     if (window.screen && window.screen.orientation && typeof window.screen.orientation.addEventListener === 'function') {
       window.screen.orientation.addEventListener('change', scheduleViewportSync);
     }
@@ -2579,9 +2583,16 @@
   function registerServiceWorker() {
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=322').catch((err) => {
-          console.warn('SW register skipped:', err);
-        });
+        navigator.serviceWorker
+          .register('./sw.js?v=323')
+          .then((reg) => {
+            if (reg && typeof reg.update === 'function') {
+              reg.update().catch(() => {});
+            }
+          })
+          .catch((err) => {
+            console.warn('SW register skipped:', err);
+          });
       });
     }
   }
