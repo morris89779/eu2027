@@ -1,5 +1,11 @@
 /* ==========================================================================
-   2027 布達佩斯＋義大利旅遊手帳 V3.2.1 — 核心互動、雙模式地圖、離線保險箱與 GAS 五端同步
+   2027 布達佩斯＋義大利旅遊手帳 V3.2.2 (Build 2026-12-29)
+   核心互動、雙模式地圖、離線保險箱與 GAS 五端同步
+   （V3.2.2 完整整合修正：
+     1. 多階段視窗旋轉高度同步與 WebKit 隱藏容器 scrollTop 歸零，根除 iPhone Duo 旋轉留白
+     2. 天數尺 #dayRuler 與底部導覽列改用純水平 scrollTo，徹底排除 iOS scrollIntoView 祖先容器垂直偏移
+     3. 直橫切換、鍵盤彈出與圖片載入時，討論室強制錨定最新留言置底
+     4. 橫向三欄切換天數時同步重置右摺捲軸）
    ========================================================================== */
 (function () {
   'use strict';
@@ -8,7 +14,7 @@
   const LEGACY_KEY_CFG = 'eu2027_v31_cfg';
   const LEGACY_KEY_QUEUE = 'eu2027_v31_queue';
   const FALLBACK_VER_KEY = 'eu2027_v32_fb_ver';
-  const CURRENT_FB_VER = '321';
+  const CURRENT_FB_VER = '322';
 
   const HUF_TO_EUR = 0.0026;
   const EUR_TO_TWD = 35.5;
@@ -222,13 +228,92 @@
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   }
 
-  /* ---------- 視窗旋轉防留白與 Leaflet 重繪 ---------- */
-  function fixViewportHeight() {
-    document.documentElement.style.setProperty('--app-h', `${window.innerHeight}px`);
-    if (window.innerWidth >= 900) {
-      window.scrollTo(0, 0);
+  /* ---------- 純水平置中捲動（取代 scrollIntoView，防止 iOS WebKit 牽動外層隱藏容器垂直偏移） ---------- */
+  function centerChildHorizontally(container, child, smooth = true) {
+    if (!container || !child) return;
+    container.scrollTop = 0;
+    const targetLeft = Math.max(
+      0,
+      child.offsetLeft - (container.clientWidth - child.offsetWidth) / 2
+    );
+    try {
+      container.scrollTo({
+        left: targetLeft,
+        top: 0,
+        behavior: smooth ? 'smooth' : 'auto'
+      });
+    } catch (e) {
+      container.scrollLeft = targetLeft;
     }
+  }
+
+  /* ---------- 討論室強制錨定最新留言（支援直橫向旋轉與圖片載入後重算） ---------- */
+  function scrollChatToBottom() {
+    const box = $('chatList');
+    if (!box) return;
+    const doScroll = () => {
+      if (state.tab === 'chat' && box.scrollHeight >= 0) {
+        box.scrollTop = box.scrollHeight;
+      }
+    };
+    doScroll();
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => {
+        doScroll();
+        setTimeout(doScroll, 60);
+        setTimeout(doScroll, 220);
+      });
+    } else {
+      setTimeout(doScroll, 60);
+      setTimeout(doScroll, 220);
+    }
+  }
+
+  /* ---------- 重置所有非捲動外框之殘留垂直偏移（防 iOS WebApp 旋轉後頂部留白或裁切） ---------- */
+  function resetOuterScrollOffsets() {
+    window.scrollTo(0, 0);
+    if (document.documentElement) document.documentElement.scrollTop = 0;
+    if (document.body) document.body.scrollTop = 0;
+    const shell = $('appShell');
+    if (shell) shell.scrollTop = 0;
+    const ws = document.querySelector('.workspace');
+    if (ws) ws.scrollTop = 0;
+    const cf = document.querySelector('.center-fold');
+    if (cf) cf.scrollTop = 0;
+    document.querySelectorAll('.view-pane').forEach((p) => {
+      p.scrollTop = 0;
+    });
+    const ruler = $('dayRuler');
+    if (ruler) ruler.scrollTop = 0;
+  }
+
+  /* ---------- 視窗旋轉防留白、iOS 虛擬鍵盤偵測與 Leaflet 重繪 ---------- */
+  function fixViewportHeight() {
+    const vv = window.visualViewport;
+    const useVv = vv && (!vv.scale || Math.abs(vv.scale - 1) < 0.06);
+    const vh = Math.round(useVv ? vv.height : window.innerHeight);
+    if (vh > 0) {
+      document.documentElement.style.setProperty('--app-h', `${vh}px`);
+    }
+
+    const activeTag = document.activeElement ? document.activeElement.tagName : '';
+    const isEditingInput = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+    const isKbOpen = Boolean(vv && isEditingInput && window.innerHeight - vv.height > 120);
+    document.body.classList.toggle('kb-open', isKbOpen);
+
+    resetOuterScrollOffsets();
     invalidateLeafletMaps();
+
+    if (state.tab === 'chat') {
+      scrollChatToBottom();
+    }
+  }
+
+  function scheduleViewportSync() {
+    fixViewportHeight();
+    [90, 240, 460].forEach((ms) => {
+      setTimeout(fixViewportHeight, ms);
+    });
   }
 
   function invalidateLeafletMaps() {
@@ -283,7 +368,7 @@
       state.queue = [];
     }
 
-    // 3. 讀取手帳資料（若尚未設密碼且無離線佇列、但底稿版號為舊版，自動換上 V3.2.1 最新離線底稿）
+    // 3. 讀取手帳資料（若尚未設密碼且無離線佇列、但底稿版號為舊版，自動換上最新離線底稿）
     try {
       const savedFbVer = localStorage.getItem(FALLBACK_VER_KEY) || '';
       const rawV32 = localStorage.getItem(STORAGE_KEY_DATA);
@@ -482,16 +567,16 @@
         const summary = esc(p.summary || p.text || p.message || '偵測到行程或預訂變更提案');
         const tm = p.time ? `<span class="badge">${esc(p.time)}</span>` : '';
         return `
-          <div class="proposal-item">
-            <div>
-              <strong>🔔 待拍板變更（${src}）</strong> ${tm}
-              <div style="margin-top:4px;">${summary}</div>
-            </div>
-            <div class="proposal-actions">
-              <button type="button" class="btn-pill btn-sage" data-action="proposal-approve" data-id="${pid}">✅ 同意覆蓋手冊與行事曆</button>
-              <button type="button" class="btn-pill btn-outline" data-action="proposal-dismiss" data-id="${pid}">✕ 略過</button>
-            </div>
-          </div>`;
+        <div class="proposal-item">
+          <div>
+            <strong>🔔 待拍板變更（${src}）</strong> ${tm}
+            <div style="margin-top:4px;">${summary}</div>
+          </div>
+          <div class="proposal-actions">
+            <button type="button" class="btn-pill btn-sage" data-action="proposal-approve" data-id="${pid}">✅ 同意覆蓋手冊與行事曆</button>
+            <button type="button" class="btn-pill btn-outline" data-action="proposal-dismiss" data-id="${pid}">✕ 略過</button>
+          </div>
+        </div>`;
       })
       .join('');
   }
@@ -510,11 +595,7 @@
       const isMatch = btn.getAttribute('data-tab') === target;
       btn.classList.toggle('active', isMatch);
       if (isMatch && btn.classList.contains('bnav-btn')) {
-        try {
-          btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-        } catch (e) {
-          btn.scrollIntoView();
-        }
+        centerChildHorizontally($('bottomNavTrack'), btn, true);
       }
     });
 
@@ -534,6 +615,7 @@
       renderVault();
     } else if (target === 'chat') {
       renderChat();
+      scrollChatToBottom();
     } else if (target === 'expenses') {
       renderExpenses();
     } else if (target === 'checklist') {
@@ -593,7 +675,7 @@
     const now = new Date();
     const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const startMid = new Date(2027, 0, 17); // 2027-01-17
-    const endMid = new Date(2027, 1, 3);    // 2027-02-03
+    const endMid = new Date(2027, 1, 3); // 2027-02-03
     const diffDays = Math.round((startMid - todayMid) / 86400000);
     const iso = todayIsoLocal();
 
@@ -741,6 +823,8 @@
     renderMaps();
     const sc = $('itineraryScroll');
     if (sc) sc.scrollTop = 0;
+    const rf = $('rightMapFold');
+    if (rf) rf.scrollTop = 0;
   }
 
   function renderDayRuler() {
@@ -759,9 +843,7 @@
 
     const activeChip = ruler.querySelector('.day-chip.active');
     if (activeChip) {
-      try {
-        activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-      } catch (e) {}
+      centerChildHorizontally(ruler, activeChip, true);
     }
   }
 
@@ -792,13 +874,13 @@
                 .map((pk) => {
                   const navUrl = singlePointNavUrl(pk.lat, pk.lng, pk.name);
                   return `
-                    <div class="ztl-park-item">
-                      <div>
-                        <strong style="font-size:18px;">🅿️ ${esc(pk.name)}</strong>
-                        ${pk.note ? `<div class="pane-desc">${esc(pk.note)}</div>` : ''}
-                      </div>
-                      <a class="btn-pill btn-terra" href="${esc(navUrl)}" target="_blank" rel="noopener">📍 導航車場</a>
-                    </div>`;
+                  <div class="ztl-park-item">
+                    <div>
+                      <strong style="font-size:18px;">🅿️ ${esc(pk.name)}</strong>
+                      ${pk.note ? `<div class="pane-desc">${esc(pk.note)}</div>` : ''}
+                    </div>
+                    <a class="btn-pill btn-terra" href="${esc(navUrl)}" target="_blank" rel="noopener">📍 導航車場</a>
+                  </div>`;
                 })
                 .join('')}
             </div>
@@ -1103,10 +1185,10 @@
             const navUrl = buildStopNavUrl(s);
             const nextTag = isD16NextDayTwStop(s) ? ' (2/3)' : '';
             return `
-              <a class="landscape-stop-item" href="${esc(navUrl)}" target="_blank" rel="noopener">
-                <span><strong>${idx + 1}. ${esc(cleanHHmm(s.time))}${nextTag}</strong> ${esc(s.title)}</span>
-                <span class="badge badge-sage">📍 導航</span>
-              </a>`;
+            <a class="landscape-stop-item" href="${esc(navUrl)}" target="_blank" rel="noopener">
+              <span><strong>${idx + 1}. ${esc(cleanHHmm(s.time))}${nextTag}</strong> ${esc(s.title)}</span>
+              <span class="badge badge-sage">📍 導航</span>
+            </a>`;
           })
           .join('');
       }
@@ -1223,7 +1305,8 @@
     toast('已刪除行程站點');
     syncWithServer(false, { type: 'deleteItinerary', id });
   }
-/* ---------- ③ 機酒車憑證（5 大類別下拉選單）＋ IndexedDB 離線憑證保險箱 ---------- */
+
+  /* ---------- ③ 機酒車憑證（5 大類別下拉選單）＋ IndexedDB 離線憑證保險箱 ---------- */
   function renderBookings() {
     const box = $('bookingsList');
     if (!box || !state.data) return;
@@ -1238,23 +1321,23 @@
         const confirmed = isBookingConfirmed(b.status);
         const navUrl = b.mapQuery ? singlePointNavUrl(null, null, b.mapQuery) : '';
         return `
-          <article class="booking-card">
-            <div class="stop-top-row">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span class="badge">${esc(b.type || '🏨 住宿飯店')}</span>
-                <span class="status-badge ${confirmed ? 'status-ok' : 'status-warn'}">${esc(b.status || '🟡 待預訂')}</span>
-                ${b.dateRange ? `<span class="badge">${esc(b.dateRange)}</span>` : ''}
-              </div>
-              <div class="card-actions">
-                ${navUrl ? `<a class="btn-pill btn-sage" href="${esc(navUrl)}" target="_blank" rel="noopener">📍 導航</a>` : ''}
-                <button type="button" class="btn-pill btn-outline" data-action="edit-booking" data-id="${esc(b.id)}">✎ 編輯</button>
-              </div>
+        <article class="booking-card">
+          <div class="stop-top-row">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="badge">${esc(b.type || '🏨 住宿飯店')}</span>
+              <span class="status-badge ${confirmed ? 'status-ok' : 'status-warn'}">${esc(b.status || '🟡 待預訂')}</span>
+              ${b.dateRange ? `<span class="badge">${esc(b.dateRange)}</span>` : ''}
             </div>
-            <h3 class="booking-title">${esc(b.title)}</h3>
-            ${b.code ? `<div>訂位代號／PNR：<span class="booking-code">${esc(b.code)}</span></div>` : ''}
-            ${b.detail ? `<p class="booking-detail">${esc(b.detail)}</p>` : ''}
-            ${b.note ? `<p class="booking-note">💡 ${esc(b.note)}</p>` : ''}
-          </article>`;
+            <div class="card-actions">
+              ${navUrl ? `<a class="btn-pill btn-sage" href="${esc(navUrl)}" target="_blank" rel="noopener">📍 導航</a>` : ''}
+              <button type="button" class="btn-pill btn-outline" data-action="edit-booking" data-id="${esc(b.id)}">✎ 編輯</button>
+            </div>
+          </div>
+          <h3 class="booking-title">${esc(b.title)}</h3>
+          ${b.code ? `<div>訂位代號／PNR：<span class="booking-code">${esc(b.code)}</span></div>` : ''}
+          ${b.detail ? `<p class="booking-detail">${esc(b.detail)}</p>` : ''}
+          ${b.note ? `<p class="booking-note">💡 ${esc(b.note)}</p>` : ''}
+        </article>`;
       })
       .join('');
   }
@@ -1410,18 +1493,18 @@
             ? `<img class="vault-thumb" src="${f.dataUrl}" alt="${esc(f.name)}">`
             : `<div class="vault-pdf-icon">📄 PDF 離線憑證</div>`;
           return `
-            <div class="vault-item-card">
-              <div data-action="vault-preview" data-id="${esc(f.id)}" style="cursor:pointer;">
-                ${previewThumb}
-                <div class="vault-name" style="margin-top:8px;">${esc(f.name)}</div>
-                <div class="vault-meta">存入時間：${esc(f.addedAt || '')}</div>
-              </div>
-              <div class="card-actions">
-                <button type="button" class="btn-pill btn-sage" data-action="vault-preview" data-id="${esc(f.id)}">👁️ 預覽</button>
-                <button type="button" class="btn-pill btn-outline" data-action="vault-download" data-id="${esc(f.id)}">⬇️ 下載</button>
-                <button type="button" class="btn-pill btn-terra" data-action="vault-delete" data-id="${esc(f.id)}">🗑️</button>
-              </div>
-            </div>`;
+          <div class="vault-item-card">
+            <div data-action="vault-preview" data-id="${esc(f.id)}" style="cursor:pointer;">
+              ${previewThumb}
+              <div class="vault-name" style="margin-top:8px;">${esc(f.name)}</div>
+              <div class="vault-meta">存入時間：${esc(f.addedAt || '')}</div>
+            </div>
+            <div class="card-actions">
+              <button type="button" class="btn-pill btn-sage" data-action="vault-preview" data-id="${esc(f.id)}">👁️ 預覽</button>
+              <button type="button" class="btn-pill btn-outline" data-action="vault-download" data-id="${esc(f.id)}">⬇️ 下載</button>
+              <button type="button" class="btn-pill btn-terra" data-action="vault-delete" data-id="${esc(f.id)}">🗑️</button>
+            </div>
+          </div>`;
         })
         .join('');
     } catch (err) {
@@ -1629,7 +1712,10 @@
       })
       .join('');
 
-    box.scrollTop = box.scrollHeight;
+    box.querySelectorAll('.chat-photo').forEach((img) => {
+      img.addEventListener('load', scrollChatToBottom, { once: true });
+    });
+    scrollChatToBottom();
   }
 
   function updateChatAttachHint() {
@@ -1653,6 +1739,7 @@
           <button type="button" class="btn-pill btn-outline" data-action="clear-chat-attach" style="min-height:36px;padding:4px 12px;">✕ 清除附件</button>
         </div>`;
     }
+    scrollChatToBottom();
   }
 
   function attachGpsToChat() {
@@ -1825,24 +1912,24 @@
         const sym = cur === 'EUR' ? '€' : cur === 'TWD' ? 'NT$ ' : 'HUF ';
         const amtFormatted = cur === 'EUR' ? amt.toFixed(2) : Math.round(amt).toLocaleString();
         return `
-          <article class="expense-card">
-            <div class="expense-top">
-              <div>
-                <div class="expense-title">${esc(e.title)}</div>
-                <div class="expense-meta">
-                  <span>📅 ${esc(e.date || '')}</span> ・
-                  <span>🏷️ ${esc(e.category || '其他')}</span> ・
-                  <span>💳 付款人：<strong>${esc(e.payer || 'Mo爸')}</strong></span>
-                </div>
+        <article class="expense-card">
+          <div class="expense-top">
+            <div>
+              <div class="expense-title">${esc(e.title)}</div>
+              <div class="expense-meta">
+                <span>📅 ${esc(e.date || '')}</span> ・
+                <span>🏷️ ${esc(e.category || '其他')}</span> ・
+                <span>💳 付款人：<strong>${esc(e.payer || 'Mo爸')}</strong></span>
               </div>
-              <div class="expense-amount">${sym}${amtFormatted}</div>
             </div>
-            ${e.taxFree ? `<div style="margin-top:8px;"><span class="tax-badge">🧾 滿 €70.01 已開退稅單（集中同箱）</span></div>` : ''}
-            ${e.note ? `<div class="pane-desc" style="margin-top:6px;">備註：${esc(e.note)}</div>` : ''}
-            <div class="card-actions" style="margin-top:10px;justify-content:flex-end;">
-              <button type="button" class="btn-pill btn-outline" data-action="delete-expense" data-id="${esc(e.id)}">🗑️ 刪除</button>
-            </div>
-          </article>`;
+            <div class="expense-amount">${sym}${amtFormatted}</div>
+          </div>
+          ${e.taxFree ? `<div style="margin-top:8px;"><span class="tax-badge">🧾 滿 €70.01 已開退稅單（集中同箱）</span></div>` : ''}
+          ${e.note ? `<div class="pane-desc" style="margin-top:6px;">備註：${esc(e.note)}</div>` : ''}
+          <div class="card-actions" style="margin-top:10px;justify-content:flex-end;">
+            <button type="button" class="btn-pill btn-outline" data-action="delete-expense" data-id="${esc(e.id)}">🗑️ 刪除</button>
+          </div>
+        </article>`;
       })
       .join('');
   }
@@ -1971,16 +2058,16 @@
         .map((c) => {
           const byTxt = c.updatedBy ? `（由 ${esc(c.updatedBy)} 勾選）` : '';
           return `
-            <div class="chk-item${c.done ? ' done' : ''}">
-              <label class="chk-label-wrap">
-                <input type="checkbox" class="chk-box" data-action="toggle-checklist" data-id="${esc(c.id)}"${c.done ? ' checked' : ''}>
-                <span>
-                  <span class="chk-title">${esc(c.title)}</span>
-                  ${c.note || byTxt ? `<span class="chk-note">${esc(c.note || '')} ${byTxt}</span>` : ''}
-                </span>
-              </label>
-              <button type="button" class="btn-pill btn-outline" data-action="delete-checklist" data-id="${esc(c.id)}" aria-label="刪除清單項目" style="padding:6px 12px;">🗑️</button>
-            </div>`;
+          <div class="chk-item${c.done ? ' done' : ''}">
+            <label class="chk-label-wrap">
+              <input type="checkbox" class="chk-box" data-action="toggle-checklist" data-id="${esc(c.id)}"${c.done ? ' checked' : ''}>
+              <span>
+                <span class="chk-title">${esc(c.title)}</span>
+                ${c.note || byTxt ? `<span class="chk-note">${esc(c.note || '')} ${byTxt}</span>` : ''}
+              </span>
+            </label>
+            <button type="button" class="btn-pill btn-outline" data-action="delete-checklist" data-id="${esc(c.id)}" aria-label="刪除清單項目" style="padding:6px 12px;">🗑️</button>
+          </div>`;
         })
         .join('');
 
@@ -2099,17 +2186,17 @@
             ? `<a class="btn-pill btn-terra" href="tel:${esc(cleanTel)}">📞 一鍵直撥</a>`
             : '';
           return `
-            <div class="em-item">
-              <div style="flex:1 1 240px;">
-                <div class="em-title">${esc(em.title)}</div>
-                <div class="em-phone">${esc(em.phone || '')}</div>
-                ${em.note ? `<div class="em-note">${esc(em.note)}</div>` : ''}
-              </div>
-              <div class="card-actions">
-                ${dialBtn}
-                <button type="button" class="btn-pill btn-outline" data-action="edit-emergency" data-id="${esc(em.id)}" aria-label="編輯專線">✎</button>
-              </div>
-            </div>`;
+          <div class="em-item">
+            <div style="flex:1 1 240px;">
+              <div class="em-title">${esc(em.title)}</div>
+              <div class="em-phone">${esc(em.phone || '')}</div>
+              ${em.note ? `<div class="em-note">${esc(em.note)}</div>` : ''}
+            </div>
+            <div class="card-actions">
+              ${dialBtn}
+              <button type="button" class="btn-pill btn-outline" data-action="edit-emergency" data-id="${esc(em.id)}" aria-label="編輯專線">✎</button>
+            </div>
+          </div>`;
         })
         .join('');
 
@@ -2265,8 +2352,26 @@
   /* ---------- 事件綁定與初始化 ---------- */
   function bindEvents() {
     window.addEventListener('resize', fixViewportHeight);
-    window.addEventListener('orientationchange', () => {
-      setTimeout(fixViewportHeight, 120);
+    window.addEventListener('orientationchange', scheduleViewportSync);
+    if (window.screen && window.screen.orientation && typeof window.screen.orientation.addEventListener === 'function') {
+      window.screen.orientation.addEventListener('change', scheduleViewportSync);
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', fixViewportHeight);
+      window.visualViewport.addEventListener('scroll', resetOuterScrollOffsets);
+    }
+
+    document.addEventListener('focusin', (e) => {
+      const tag = e.target ? e.target.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') {
+        setTimeout(fixViewportHeight, 120);
+      }
+    });
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        document.body.classList.remove('kb-open');
+        fixViewportHeight();
+      }, 120);
     });
 
     window.addEventListener('online', () => {
@@ -2474,7 +2579,7 @@
   function registerServiceWorker() {
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=321').catch((err) => {
+        navigator.serviceWorker.register('./sw.js?v=322').catch((err) => {
           console.warn('SW register skipped:', err);
         });
       });
@@ -2497,6 +2602,7 @@
   window.deleteChecklist = deleteChecklist;
   window.saveEmergency = saveEmergency;
   window.deleteEmergency = deleteEmergency;
+  window.scrollChatToBottom = scrollChatToBottom;
 
   document.addEventListener('DOMContentLoaded', () => {
     fixViewportHeight();
@@ -2504,13 +2610,17 @@
     bindEvents();
     renderAll();
     renderVault();
-    switchTab('today');
+    switchTab(state.tab || 'today');
     registerServiceWorker();
 
-    if (state.cfg.passcode && navigator.onLine) {
-      syncWithServer(false);
+    if (state.cfg.passcode) {
+      if (navigator.onLine) {
+        syncWithServer(false);
+      } else {
+        setSyncUI('off', state.queue.length ? `離線暫存(${state.queue.length})` : '離線模式');
+      }
     } else {
-      setSyncUI('off', state.cfg.passcode ? '離線模式' : '待輸密碼');
+      setSyncUI('off', '待輸密碼');
     }
   });
 })();
