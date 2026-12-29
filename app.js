@@ -1,12 +1,12 @@
 /* ==========================================================================
-   2027 布達佩斯＋義大利旅遊手帳 V3.2.4 (Build 2026-12-29)
+   2027 布達佩斯＋義大利旅遊手帳 V3.2.5 (Build 2026-12-29)
    核心互動、雙模式地圖、離線保險箱與 GAS 五端同步
-   （V3.2.4 完整整合修正：
-     1. 恢復日式 Zakka 淺亞麻米色頁眉與方格紙底色，配合 black-translucent 維持頂端 y=0 無留白
-     2. 自動偵測並補回 iOS 主畫面捷徑 black-translucent 模式被 WebKit 扣除之狀態列高度（82pt/88px），
-        根除直向開啟與轉回橫向時底部殘留色塊與裁切，並保留虛擬鍵盤彈出自動頂起輸入框機制
+   （V3.2.5 完整整合修正：
+     1. 改回標準 default 狀態列模式並拔除強制 screen.height 撐高邏輯，未開鍵盤時以 --app-h: 100%
+        原生貼合 WKWebView 邊界，消除 17 Pro Max 與 iPhone Duo 底部淡黃色塊與底部導覽裁切
+     2. 虛擬鍵盤彈出時自動切換 visualViewport 高度並隱藏底部導覽列，確保討論室輸入框緊貼鍵盤上方
      3. 天數尺 #dayRuler 與底部導覽列改用純水平 scrollTo，排除 iOS scrollIntoView 外層垂直偏移
-     4. 直橫切換、鍵盤彈出、背景回前景與圖片載入時，討論室強制錨定最新留言置底；右摺獨立捲動）
+     4. 直橫切換、鍵盤收合、背景回前景與圖片載入時，討論室強制錨定最新留言置底；右摺獨立捲動）
    ========================================================================== */
 (function () {
   'use strict';
@@ -15,7 +15,7 @@
   const LEGACY_KEY_CFG = 'eu2027_v31_cfg';
   const LEGACY_KEY_QUEUE = 'eu2027_v31_queue';
   const FALLBACK_VER_KEY = 'eu2027_v32_fb_ver';
-  const CURRENT_FB_VER = '324';
+  const CURRENT_FB_VER = '325';
 
   const HUF_TO_EUR = 0.0026;
   const EUR_TO_TWD = 35.5;
@@ -288,36 +288,12 @@
     if (ruler) ruler.scrollTop = 0;
   }
 
-  /* ---------- V3.2.4 真實螢幕高度補償（解決 iOS black-translucent 主畫面捷徑直橫切換扣減 82pt 底部色塊） ---------- */
-  function isStandaloneWebApp() {
-    return Boolean(
-      (window.navigator && window.navigator.standalone === true) ||
-      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
-    );
-  }
-
-  function getStandaloneFullScreenHeight(innerW) {
-    const sw = Number(window.screen && window.screen.width) || 0;
-    const sh = Number(window.screen && window.screen.height) || 0;
-    if (sw <= 0 || sh <= 0 || innerW <= 0) return 0;
-    const sMax = Math.max(sw, sh);
-    const sMin = Math.min(sw, sh);
-    // 當 innerWidth 等於螢幕長邊（滿版橫向，排除 Split View 分割視窗），該方向真實滿版高度為短邊 sMin
-    if (Math.abs(innerW - sMax) <= 24) {
-      return sMin;
-    }
-    // 當 innerWidth 等於螢幕短邊（滿版直向，排除 Split View 分割視窗），該方向真實滿版高度為長邊 sMax
-    if (Math.abs(innerW - sMin) <= 24) {
-      return sMax;
-    }
-    return 0;
-  }
-
+  /* ---------- V3.2.5 視窗高度同步（未開鍵盤時 100% 原生貼合 WKWebView，鍵盤彈出時精準縮至鍵盤上方） ---------- */
   function fixViewportHeight() {
     const vv = window.visualViewport;
     const useVv = Boolean(vv && (!vv.scale || Math.abs(vv.scale - 1) < 0.06));
-    const innerW = Math.round(useVv && vv.width ? vv.width : window.innerWidth);
-    const rawVh = Math.round(useVv ? vv.height : window.innerHeight);
+    const innerH = window.innerHeight || 0;
+    const vvH = useVv ? vv.height : innerH;
 
     const activeEl = document.activeElement;
     const activeTag = activeEl ? activeEl.tagName : '';
@@ -327,28 +303,13 @@
       activeTag === 'SELECT' ||
       Boolean(activeEl && activeEl.isContentEditable);
 
-    const standalone = isStandaloneWebApp();
-    const fullScreenH = standalone ? getStandaloneFullScreenHeight(innerW) : 0;
-    const refFullH = fullScreenH > 0 ? fullScreenH : window.innerHeight;
-
-    // 虛擬鍵盤彈出判定：高度縮減超過 140px（狀態列扣減約 20~90px，鍵盤彈出至少 200px 以上）
-    const isKbOpen = Boolean(
-      isEditingInput &&
-      ((vv && window.innerHeight - vv.height > 110) || (refFullH - rawVh > 140))
-    );
+    const isKbOpen = Boolean(isEditingInput && useVv && innerH - vvH > 110);
     document.body.classList.toggle('kb-open', isKbOpen);
 
-    let targetVh = rawVh;
-    if (!isKbOpen && standalone && fullScreenH > targetVh) {
-      const deficit = fullScreenH - targetVh;
-      // 補回 WebKit 於 black-translucent 主畫面捷徑誤扣之狀態列高度（iPhone Duo 約 82pt / 一般 iPhone 44~59pt）
-      if (deficit > 0 && deficit <= 140) {
-        targetVh = fullScreenH;
-      }
-    }
-
-    if (targetVh > 0) {
-      document.documentElement.style.setProperty('--app-h', `${targetVh}px`);
+    if (isKbOpen || (useVv && Math.abs(innerH - vvH) > 2 && vvH > 0)) {
+      document.documentElement.style.setProperty('--app-h', `${Math.round(vvH)}px`);
+    } else {
+      document.documentElement.style.setProperty('--app-h', '100%');
     }
 
     resetOuterScrollOffsets();
@@ -2639,7 +2600,7 @@
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load', () => {
         navigator.serviceWorker
-          .register('./sw.js?v=324')
+          .register('./sw.js?v=325')
           .then((reg) => {
             if (reg && typeof reg.update === 'function') {
               reg.update().catch(() => {});
